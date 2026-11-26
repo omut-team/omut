@@ -22,7 +22,9 @@ namespace Omut.EditorTools
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.filterMode = file.StartsWith("fx_") ? FilterMode.Bilinear : FilterMode.Point;
+            importer.filterMode = (file.StartsWith("fx_") || file == "ui_compass_rose" || file == "ui_world_map_aged" || file == "ui_map_frame")
+                ? FilterMode.Bilinear
+                : FilterMode.Point;
 
             // Удочки Лизы нарисованы 64x64: одна клетка, как остальные предметы.
             if (file.StartsWith("item_rod_"))
@@ -78,14 +80,14 @@ namespace Omut.EditorTools
         public static readonly System.Collections.Generic.Dictionary<string, Vector4> Borders =
             new System.Collections.Generic.Dictionary<string, Vector4>
             {
-                { "ui_panel", new Vector4(28, 28, 28, 28) },
+                { "ui_panel", new Vector4(22, 22, 22, 22) },
                 { "ui_button_plank", new Vector4(110, 22, 110, 22) },
-                { "ui_button_wood", new Vector4(14, 12, 14, 12) },
-                { "ui_slot", new Vector4(10, 10, 10, 10) },
+                { "ui_button_wood", new Vector4(10, 10, 10, 10) },
+                { "ui_slot", new Vector4(8, 8, 8, 8) },
                 { "ui_slot_selected", new Vector4(8, 8, 8, 8) },
-                { "ui_hud", new Vector4(12, 12, 12, 12) },
-                { "ui_bar", new Vector4(8, 8, 8, 8) },
-                { "ui_tag", new Vector4(12, 10, 12, 10) },
+                { "ui_hud", new Vector4(8, 8, 8, 8) },
+                { "ui_bar", new Vector4(6, 6, 6, 6) },
+                { "ui_tag", new Vector4(6, 6, 6, 6) },
             };
 
         // Проставить края уже импортированным картинкам (вызывает сборщик сцены).

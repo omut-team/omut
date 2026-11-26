@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Omut::Omut.Player.BoatData
   displayName: "\u0421\u0442\u0430\u0440\u044B\u0439 \u0431\u0430\u0440\u043A\u0430\u0441"
   sprite: {fileID: 21300000, guid: d07ad1fe48a78ae41bccfa74a8709653, type: 3}
+  spriteUp: {fileID: 21300000, guid: a8219a2768fdd594787fc8b75ee41fe0, type: 3}
+  spriteDown: {fileID: 21300000, guid: 6059ce410dcfc9f4f8965a809453ffac, type: 3}
+  spriteUpRight: {fileID: 21300000, guid: 8663c7345a5c2cc48817fa13dadb7353, type: 3}
+  spriteDownRight: {fileID: 21300000, guid: 77911059343128f4b9bd2858d242f895, type: 3}
   price: 0
   scrapPrice: 0
   maxSpeed: 3

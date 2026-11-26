@@ -26,3 +26,10 @@ MonoBehaviour:
   markQuest: {fileID: 21300000, guid: 6f73728302b7edd4692216b5e7198ab2, type: 3}
   markTurnIn: {fileID: 21300000, guid: 8687b6a841a16da44ada2bf1425a7e26, type: 3}
   arrow: {fileID: 21300000, guid: ee2c911a159c33642bd87a83f19ec62a, type: 3}
+  mapBoat: {fileID: 21300000, guid: 4de2a0e89d5c1504d888130f14bd7832, type: 3}
+  mapHero: {fileID: 21300000, guid: 38a50b09ae9debc42b2a7216e38b0825, type: 3}
+  mapLighthouse: {fileID: 21300000, guid: 394855d40a4db4d4c894fb9125de40b3, type: 3}
+  mapStation: {fileID: 21300000, guid: 91f171cb9ffd7434a9767ae619d254bb, type: 3}
+  mapFrame: {fileID: 21300000, guid: 8dc1dda8d52211548b2faf141d2f2a96, type: 3}
+  compassRose: {fileID: 21300000, guid: badf6dddff209c4409e244aa3a2edff7, type: 3}
+  agedMap: {fileID: 21300000, guid: dc8a256113ecaf74aac0b1b5d6a0993c, type: 3}

@@ -20,7 +20,7 @@ namespace Omut.UI
             get
             {
                 if (active != null && (active.Root == null || !active.Root.gameObject.activeSelf
-                                       || (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Sailing)))
+                                       || (active.WindowState != GameState.Sailing && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Sailing)))
                 {
                     GameWindow stale = active;
                     active = null;
@@ -81,8 +81,15 @@ namespace Omut.UI
                 return false;
 
             GameManager game = GameManager.Instance;
-            if (game != null && game.CurrentState != WindowState && !game.ChangeState(WindowState))
+            if (WindowState == GameState.Sailing)
+            {
+                if (game != null && game.CurrentState != GameState.Sailing)
+                    return false;
+            }
+            else if (game != null && game.CurrentState != WindowState && !game.ChangeState(WindowState))
+            {
                 return false;
+            }
 
             Active = this;
             Root.gameObject.SetActive(true);

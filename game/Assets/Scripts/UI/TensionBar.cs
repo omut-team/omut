@@ -12,6 +12,7 @@ namespace Omut.UI
 
         private RectTransform root;
         private RectTransform needle;
+        private Image needleCore;
         private Image progressFill;
         private Text title;
         private Text warning;
@@ -29,18 +30,43 @@ namespace Omut.UI
             title = UiFactory.HudLabel(root, "", 30, TextAnchor.UpperCenter);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(Width, 40f), new Vector2(0f, 0f));
 
-            // Шкала натяжения: серая основа, зелёный коридор, красная зона.
-            Image bar = UiFactory.Panel(root, "TensionBar", new Color(0.25f, 0.25f, 0.25f, 1f));
-            UiFactory.Place(bar.rectTransform, new Vector2(0.5f, 1f), new Vector2(Width, 44f), new Vector2(0f, -48f));
-            Zone(bar.rectTransform, TensionModel.GreenMin, TensionModel.GreenMax, new Color(0.25f, 0.65f, 0.3f));
-            Zone(bar.rectTransform, TensionModel.RedStart, 1f, new Color(0.75f, 0.18f, 0.12f));
+            // Шкала натяжения в деревянной рамке: тёмная основа, зелёный коридор, красная зона и риски.
+            Image frame = UiFactory.Panel(root, "TensionBarFrame", new Color(0.10f, 0.09f, 0.08f, 0.92f));
+            UiFactory.Place(frame.rectTransform, new Vector2(0.5f, 1f), new Vector2(Width, 46f), new Vector2(0f, -48f));
+            float inset = 3f;
+            if (UiSkin.Current != null && UiSkin.Current.bar != null)
+            {
+                frame.sprite = UiSkin.Current.bar;
+                frame.type = Image.Type.Sliced;
+                frame.pixelsPerUnitMultiplier = 2.5f;
+                frame.color = Color.white;
+                inset = 5f;
+            }
 
-            Image needleImage = UiFactory.Panel(bar.transform, "Needle", Color.white);
-            needle = needleImage.rectTransform;
-            needle.anchorMin = new Vector2(0f, -0.25f);
-            needle.anchorMax = new Vector2(0f, 1.25f);
-            needle.sizeDelta = new Vector2(8f, 0f);
-            needleImage.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            RectTransform barArea = UiFactory.Stretch(UiFactory.Rect(frame.transform, "Area"), inset);
+            Zone(barArea, 0f, TensionModel.GreenMin, new Color(0.14f, 0.16f, 0.17f, 0.95f));
+            Zone(barArea, TensionModel.GreenMin, TensionModel.GreenMax, new Color(0.24f, 0.56f, 0.30f, 0.95f));
+            Zone(barArea, TensionModel.GreenMax, TensionModel.RedStart, new Color(0.45f, 0.40f, 0.18f, 0.90f));
+            Zone(barArea, TensionModel.RedStart, 1f, new Color(0.68f, 0.18f, 0.14f, 0.95f));
+            Tick(barArea, TensionModel.GreenMin);
+            Tick(barArea, TensionModel.GreenMax);
+            Tick(barArea, TensionModel.RedStart);
+
+            // Составной бегунок натяжения: тёмный корпус + яркое ядро + верхний/нижний указатель.
+            Image needleFrame = UiFactory.Panel(barArea, "Needle", new Color(0.12f, 0.09f, 0.07f, 1f));
+            needle = needleFrame.rectTransform;
+            needle.anchorMin = new Vector2(0f, -0.22f);
+            needle.anchorMax = new Vector2(0f, 1.22f);
+            needle.sizeDelta = new Vector2(12f, 0f);
+
+            needleCore = UiFactory.Panel(needle, "Core", Color.white);
+            UiFactory.Stretch(needleCore.rectTransform, 2f);
+
+            Image capTop = UiFactory.Panel(needle, "CapTop", UiFactory.Theme.Gold);
+            capTop.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            capTop.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            capTop.rectTransform.sizeDelta = new Vector2(18f, 6f);
+            capTop.gameObject.AddComponent<Outline>().effectColor = UiFactory.Theme.Ink;
 
             progressFill = UiFactory.Bar(root, "Progress", new Vector2(Width, 22f), new Color(0f, 0f, 0f, 0.6f), UiFactory.Theme.Gold);
             UiFactory.Place(UiFactory.BarRoot(progressFill), new Vector2(0.5f, 1f), new Vector2(Width, 22f), new Vector2(0f, -112f));
@@ -63,6 +89,14 @@ namespace Omut.UI
             zone.rectTransform.offsetMin = zone.rectTransform.offsetMax = Vector2.zero;
         }
 
+        private static void Tick(RectTransform bar, float at)
+        {
+            Image tick = UiFactory.Panel(bar, "Tick", new Color(0.95f, 0.90f, 0.78f, 0.55f));
+            tick.rectTransform.anchorMin = new Vector2(at, 0f);
+            tick.rectTransform.anchorMax = new Vector2(at, 1f);
+            tick.rectTransform.sizeDelta = new Vector2(2f, 0f);
+        }
+
         private void Update()
         {
             FishingController fishing = FishingController.Instance;
@@ -72,9 +106,9 @@ namespace Omut.UI
             if (reel == null)
                 return;
 
-            needle.anchorMin = new Vector2(reel.Tension, -0.25f);
-            needle.anchorMax = new Vector2(reel.Tension, 1.25f);
-            needle.GetComponent<Image>().color = reel.InRed ? new Color(1f, 0.4f, 0.3f) : (reel.InGreen ? Color.white : new Color(0.7f, 0.85f, 1f));
+            needle.anchorMin = new Vector2(reel.Tension, -0.22f);
+            needle.anchorMax = new Vector2(reel.Tension, 1.22f);
+            needleCore.color = reel.InRed ? new Color(1f, 0.38f, 0.28f) : (reel.InGreen ? new Color(0.98f, 0.96f, 0.86f) : new Color(0.65f, 0.82f, 0.95f));
 
             UiFactory.SetBar(progressFill, reel.Progress);
             title.text = $"Вываживание: {Mathf.RoundToInt(reel.Progress * 100f)}%   Рыба тянет: {reel.Behaviour.Name}";

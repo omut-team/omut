@@ -14,6 +14,12 @@ namespace Omut.Player
         [Tooltip("Картинка лодки (носом вправо)")]
         public Sprite sprite;
 
+        [Tooltip("Дополнительные ракурсы лодки (вверх, вниз, диагонали)")]
+        public Sprite spriteUp;
+        public Sprite spriteDown;
+        public Sprite spriteUpRight;
+        public Sprite spriteDownRight;
+
         [Header("Цена у Михалыча (этап 14)")]
         [Min(0)] public int price;
         [Min(0)] public int scrapPrice;

@@ -30,6 +30,13 @@ namespace Omut.UI
         public Sprite markQuest;      // "!"
         public Sprite markTurnIn;     // "?"
         public Sprite arrow;          // стрелка к цели
+        public Sprite mapBoat;        // маркер лодки на карте
+        public Sprite mapHero;        // маркер Сымона на карте
+        public Sprite mapLighthouse;  // маркер маяка на карте
+        public Sprite mapStation;     // маркер биостанции на карте
+        public Sprite mapFrame;       // потрёпанный лист карты
+        public Sprite compassRose;    // роза ветров на карте
+        public Sprite agedMap;        // состаренная карта озера для UI
 
         private static UiSkin current;
         private static bool loaded;

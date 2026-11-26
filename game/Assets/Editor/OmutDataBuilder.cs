@@ -257,6 +257,10 @@ namespace Omut.EditorTools
 
             // Картинку обновляем всегда: новый рисунок команды подхватится без перезаписи данных.
             boat.sprite = FindSprite(sprite);
+            boat.spriteUp = FindSprite(sprite + "_up");
+            boat.spriteDown = FindSprite(sprite + "_down");
+            boat.spriteUpRight = FindSprite(sprite + "_up_right");
+            boat.spriteDownRight = FindSprite(sprite + "_down_right");
             EditorUtility.SetDirty(boat);
             return boat;
         }

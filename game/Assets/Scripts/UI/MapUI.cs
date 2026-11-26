@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using System.Text;
 using Omut.Core;
-using Omut.Fishing;
 using Omut.Player;
 using Omut.World;
 using UnityEngine;
@@ -10,11 +8,10 @@ using UnityEngine.UI;
 
 namespace Omut.UI
 {
-    // Карта озера (M): рисунок Ульяны, на нём зоны, маяк, биостанция, где сейчас лодка и Сымон.
-    // Справа описание зон и какая рыба там уже поймана.
+    // Карта озера (M): пиратская карта на потрёпанном пергаменте по центру экрана. Можно плыть/идти, не закрывая карту.
     public class MapUI : GameWindow
     {
-        private const float MapWidth = 1000f;
+        private const float MapWidth = 1360f;
 
         [Tooltip("Картинка карты (Art/Map/world_map). Совпадает с миром игры")]
         [SerializeField] private Sprite mapSprite;
@@ -22,7 +19,7 @@ namespace Omut.UI
         private RectTransform map;
         private RectTransform boatMarker;
         private RectTransform heroMarker;
-        private Text zonesText;
+        private readonly List<RectTransform> animatedMarkers = new List<RectTransform>();
         [Tooltip("Какую часть мира показывает картинка")]
         [SerializeField] private Rect world = new Rect(-50f, -28.14f, 100f, 56.28f);
 
@@ -34,25 +31,32 @@ namespace Omut.UI
         private bool zonesBuilt;
 
         protected override Key ToggleKey => Controls.Map;
+        protected override GameState WindowState => GameState.Sailing;
 
         protected override RectTransform Build(Transform canvas)
         {
-            RectTransform paper = UiFactory.Window(canvas, "Map", new Vector2(1600f, 860f), "Карта озера", out _);
+            Image shade = UiFactory.Panel(canvas, "Map", new Color(0f, 0f, 0f, 0.30f));
+            shade.raycastTarget = false;
+            UiFactory.Stretch(shade.rectTransform);
 
-            Image frame = UiFactory.Panel(paper, "Map", mapSprite != null ? Color.white : new Color(0.35f, 0.45f, 0.3f));
-            frame.sprite = mapSprite;
+            float mapHeight = MapWidth * world.height / world.width;
+
+            UiSkin skin = UiSkin.Current;
+            Sprite displayMap = skin != null && skin.agedMap != null ? skin.agedMap : mapSprite;
+            Image frame = UiFactory.Panel(shade.transform, "Map", displayMap != null ? Color.white : new Color(0.35f, 0.45f, 0.3f));
+            frame.sprite = displayMap;
+            frame.preserveAspect = true;
             map = frame.rectTransform;
-            map.anchorMin = map.anchorMax = new Vector2(0f, 1f);
-            map.pivot = new Vector2(0f, 1f);
-            map.anchoredPosition = new Vector2(50f, -100f);
-            map.sizeDelta = new Vector2(MapWidth, MapWidth * world.height / world.width);
-            frame.gameObject.AddComponent<Outline>().effectColor = UiFactory.Theme.Ink;
+            map.anchorMin = map.anchorMax = new Vector2(0.5f, 0.5f);
+            map.pivot = new Vector2(0.5f, 0.5f);
+            map.anchoredPosition = new Vector2(0f, 12f);
+            map.sizeDelta = new Vector2(MapWidth, mapHeight);
 
-            zonesText = UiFactory.Label(paper, "", 24, TextAnchor.UpperLeft, UiFactory.Theme.Ink);
-            zonesText.supportRichText = true;
-            UiFactory.Place(zonesText.rectTransform, new Vector2(1f, 1f), new Vector2(480f, 720f), new Vector2(-40f, -100f));
+            Text hint = UiFactory.HudLabel(shade.transform, "WASD — движение   •   M / Esc — убрать карту", 22, TextAnchor.MiddleCenter);
+            hint.color = new Color(0.95f, 0.90f, 0.78f, 0.92f);
+            UiFactory.Place(hint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(800f, 34f), new Vector2(0f, -(mapHeight * 0.5f + 18f)));
 
-            return (RectTransform)paper.parent;
+            return shade.rectTransform;
         }
 
         protected override bool CanOpenByKey() => true;
@@ -77,19 +81,31 @@ namespace Omut.UI
             return r;
         }
 
-        private RectTransform Marker(string name, Vector2 worldPoint, Color color, float size, string label = null)
+        private RectTransform Marker(string name, Vector2 worldPoint, Color color, float size, Sprite icon = null, string label = null, bool labelLeft = false)
         {
-            Image dot = UiFactory.Panel(map, name, color);
+            Image dot = UiFactory.Panel(map, name, icon != null ? Color.white : color);
+            if (icon != null)
+            {
+                dot.sprite = icon;
+                dot.preserveAspect = true;
+            }
+            else
+            {
+                dot.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            }
+
             RectTransform r = dot.rectTransform;
             r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
             r.pivot = new Vector2(0.5f, 0.5f);
             r.sizeDelta = new Vector2(size, size);
             r.anchoredPosition = ToMap(worldPoint);
-            dot.gameObject.AddComponent<Outline>().effectColor = Color.black;
             if (label != null)
             {
-                Text text = UiFactory.HudLabel(r, label, 20, TextAnchor.MiddleLeft);
-                UiFactory.Place(text.rectTransform, new Vector2(1f, 0.5f), new Vector2(240f, 30f), new Vector2(240f + 8f, 0f));
+                Text text = UiFactory.HudLabel(r, label, 20, labelLeft ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                if (labelLeft)
+                    UiFactory.Place(text.rectTransform, new Vector2(0f, 0.5f), new Vector2(240f, 30f), new Vector2(-248f, 0f));
+                else
+                    UiFactory.Place(text.rectTransform, new Vector2(1f, 0.5f), new Vector2(240f, 30f), new Vector2(248f, 0f));
             }
 
             return r;
@@ -97,6 +113,8 @@ namespace Omut.UI
 
         private void BuildZones()
         {
+            UiSkin skin = UiSkin.Current;
+
             // Названия зон поверх рисунка (сами зоны на нём видны: залив, омут, риф, причал).
             foreach (Zone zone in Zone.All)
             {
@@ -112,19 +130,10 @@ namespace Omut.UI
                 name.raycastTarget = false;
             }
 
-            foreach (NightLight light in NightLight.All)
-            {
-                if (!light.IsSafeLight)
-                    continue;
-                Marker("Lighthouse", light.transform.position, UiFactory.Theme.Gold, 18f, "маяк: безопасный свет");
-            }
-
-            GameObject station = GameObject.Find("World/Hazards/Biostation");
-            if (station != null)
-                Marker("Biostation", station.transform.position, new Color(0.5f, 0.6f, 0.55f), 18f, "биостанция");
-
-            boatMarker = Marker("Boat", Vector2.zero, UiFactory.Theme.Bad, 16f);
-            heroMarker = Marker("Hero", Vector2.zero, new Color(0.3f, 0.8f, 0.3f), 14f);
+            boatMarker = Marker("Boat", Vector2.zero, UiFactory.Theme.Bad, 42f, skin != null ? skin.mapBoat : null);
+            heroMarker = Marker("Hero", Vector2.zero, new Color(0.3f, 0.8f, 0.3f), 42f, skin != null ? skin.mapHero : null);
+            animatedMarkers.Add(boatMarker);
+            animatedMarkers.Add(heroMarker);
             zonesBuilt = true;
         }
 
@@ -133,15 +142,20 @@ namespace Omut.UI
             if (!zonesBuilt)
                 BuildZones();
 
-            DockingZone dock = DockingZone.Instance;
-            if (dock != null)
-            {
-                boatMarker.anchoredPosition = ToMap(dock.Boat.transform.position);
-                heroMarker.gameObject.SetActive(PlayerWalker.OnFoot);
-                heroMarker.anchoredPosition = ToMap(dock.Walker.transform.position);
-            }
+            UpdateMarkers();
+        }
 
-            zonesText.text = Describe();
+        private void UpdateMarkers()
+        {
+            DockingZone dock = DockingZone.Instance;
+            if (dock == null)
+                return;
+
+            bool onFoot = PlayerWalker.OnFoot;
+            boatMarker.gameObject.SetActive(!onFoot);
+            boatMarker.anchoredPosition = ToMap(dock.Boat.transform.position);
+            heroMarker.gameObject.SetActive(onFoot);
+            heroMarker.anchoredPosition = ToMap(dock.Walker.transform.position);
         }
 
         protected override void Update()
@@ -149,45 +163,16 @@ namespace Omut.UI
             base.Update();
             if (IsOpen)
             {
-                // Маркер лодки мигает.
-                boatMarker.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f));
-            }
-        }
+                UpdateMarkers();
 
-        private static string Describe()
-        {
-            GameSession session = GameSession.Instance;
-            var sb = new StringBuilder("<b>Красная точка: лодка. Зелёная: Сымон.</b>\n");
-
-            var zones = new List<Zone>(Zone.All);
-            zones.Sort((a, b) => a.Id.CompareTo(b.Id));
-            foreach (Zone zone in zones)
-            {
-                sb.Append($"\n<b>{zone.DisplayName}</b>");
-                if (zone.Data != null)
-                    sb.Append($" ({zone.Data.danger})\n{zone.Data.description}");
-                sb.Append('\n');
-
-                if (session == null)
-                    continue;
-
-                var known = new List<string>();
-                int unknown = 0;
-                foreach (FishData fish in session.Database.JournalEntries())
+                // Плавная анимация сжатия-растяжки для маркера игрока на карте.
+                Vector3 scale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 2.5f));
+                for (int i = 0; i < animatedMarkers.Count; i++)
                 {
-                    if (fish.isBoss || (fish.zones & Zone.ToMask(zone.Id)) == 0)
-                        continue;
-                    if (session.Journal.IsCaught(fish.id)) known.Add(fish.displayName);
-                    else unknown++;
+                    if (animatedMarkers[i] != null)
+                        animatedMarkers[i].localScale = scale;
                 }
-
-                sb.Append("Рыба: ").Append(known.Count > 0 ? string.Join(", ", known) : "пока никого");
-                if (unknown > 0)
-                    sb.Append($", ещё ??? ({unknown})");
-                sb.Append('\n');
             }
-
-            return sb.ToString();
         }
     }
 }

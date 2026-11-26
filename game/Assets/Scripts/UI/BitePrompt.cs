@@ -8,6 +8,7 @@ namespace Omut.UI
     // Подсказки рыбалки: "КЛЮЁТ! Space" во время поклёвки и что делать, пока ждём.
     public class BitePrompt : MonoBehaviour
     {
+        private Image bigPanel;
         private Text big;
         private Text hint;
 
@@ -15,10 +16,13 @@ namespace Omut.UI
         {
             Canvas canvas = UiFactory.CreateCanvas("BitePromptCanvas", 31, transform);
 
-            big = UiFactory.HudLabel(canvas.transform, "КЛЮЁТ! Жми Space!", 64, TextAnchor.MiddleCenter);
+            bigPanel = UiFactory.HudPanel(canvas.transform, "BiteBadge");
+            UiFactory.Place(bigPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(620f, 92f), new Vector2(0f, 180f));
+
+            big = UiFactory.HudLabel(bigPanel.transform, "КЛЮЁТ! Жми Space!", 52, TextAnchor.MiddleCenter);
             big.color = UiFactory.Theme.Gold;
             big.fontStyle = FontStyle.Bold;
-            UiFactory.Place(big.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1200f, 100f), new Vector2(0f, 180f));
+            UiFactory.Stretch(big.rectTransform, 8f);
 
             hint = UiFactory.HudLabel(canvas.transform, "", 28, TextAnchor.MiddleCenter);
             UiFactory.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 44f), new Vector2(0f, 160f));
@@ -30,9 +34,9 @@ namespace Omut.UI
             GameManager game = GameManager.Instance;
             bool biting = fishing != null && fishing.IsBiting;
 
-            big.enabled = biting;
+            bigPanel.gameObject.SetActive(biting);
             if (biting)
-                big.transform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.time * 18f));
+                bigPanel.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.time * 16f));
 
             string text = "";
             if (fishing != null && game != null)

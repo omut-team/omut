@@ -101,6 +101,13 @@ namespace Omut.EditorTools
             skin.markQuest = OmutDataBuilder.FindSprite("ui_mark_quest");
             skin.markTurnIn = OmutDataBuilder.FindSprite("ui_mark_turnin");
             skin.arrow = OmutDataBuilder.FindSprite("ui_arrow");
+            skin.mapBoat = OmutDataBuilder.FindSprite("ui_map_boat");
+            skin.mapHero = OmutDataBuilder.FindSprite("ui_map_hero");
+            skin.mapLighthouse = OmutDataBuilder.FindSprite("ui_map_lighthouse");
+            skin.mapStation = OmutDataBuilder.FindSprite("ui_map_station");
+            skin.mapFrame = OmutDataBuilder.FindSprite("ui_map_frame");
+            skin.compassRose = OmutDataBuilder.FindSprite("ui_compass_rose");
+            skin.agedMap = OmutDataBuilder.FindSprite("ui_world_map_aged");
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
         }
@@ -199,7 +206,8 @@ namespace Omut.EditorTools
 
             // Сымон сидит в лодке с удочкой.
             EnsureComponent<BoatRider>(boat.gameObject).Setup(boat.GetComponentInChildren<SpriteRenderer>(),
-                OmutDataBuilder.FindSprite("hero_symon_sit"), OmutDataBuilder.FindSprite("item_rod_bamboo"));
+                OmutDataBuilder.FindSprite("hero_symon_sit"), OmutDataBuilder.FindSprite("item_rod_bamboo"),
+                OmutDataBuilder.FindSprite("hero_symon_up_sit"));
             EditorUtility.SetDirty(boat);
         }
 

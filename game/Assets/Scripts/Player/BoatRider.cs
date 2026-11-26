@@ -12,6 +12,7 @@ namespace Omut.Player
 
         [SerializeField] private SpriteRenderer boatSprite;
         [SerializeField] private Sprite riderSprite;
+        [SerializeField] private Sprite riderUpSprite;
         [SerializeField] private Sprite rodSprite;
 
         private static readonly Vector2 RiderPosition = new Vector2(0.05f, 0.45f);
@@ -19,19 +20,23 @@ namespace Omut.Player
         // Кончик удочки внутри картинки item_rod (32x32, опора в центре): правый верхний угол.
         private static readonly Vector2 RodTipInSprite = new Vector2(0.34f, 0.37f);
 
+        private BoatController boatController;
         private SpriteRenderer rider;
         private SpriteRenderer held;
 
-        public void Setup(SpriteRenderer boat, Sprite riderPicture, Sprite rod)
+        public void Setup(SpriteRenderer boat, Sprite riderPicture, Sprite rod, Sprite riderUpPicture = null)
         {
             boatSprite = boat;
             riderSprite = riderPicture;
             rodSprite = rod;
+            if (riderUpPicture != null)
+                riderUpSprite = riderUpPicture;
         }
 
         private void Awake()
         {
             Instance = this;
+            boatController = GetComponent<BoatController>();
             if (boatSprite == null)
                 boatSprite = GetComponentInChildren<SpriteRenderer>();
 
@@ -79,16 +84,19 @@ namespace Omut.Player
         private void LateUpdate()
         {
             bool visible = !PlayerWalker.OnFoot && (boatSprite == null || boatSprite.enabled);
+            bool facingUp = boatController != null && boatController.FacingUp;
             float side = Flipped ? -1f : 1f;
 
             rider.enabled = visible;
-            rider.flipX = Flipped;
-            rider.transform.localPosition = new Vector2(side * RiderPosition.x, RiderPosition.y);
+            rider.sprite = facingUp && riderUpSprite != null ? riderUpSprite : riderSprite;
+            rider.flipX = !facingUp && Flipped;
+            rider.transform.localPosition = new Vector2(facingUp ? 0f : side * RiderPosition.x, RiderPosition.y);
 
             Sprite inHand = Hotbar.HeldSprite != null ? Hotbar.HeldSprite : rodSprite;
             held.enabled = visible && inHand != null;
             held.sprite = inHand;
             held.flipX = Flipped;
+            held.sortingOrder = facingUp ? 0 : 2;
             held.transform.localPosition = new Vector2(side * HandPosition.x, HandPosition.y);
             held.transform.localScale = Vector3.one * (Hotbar.HoldsLantern ? 0.6f : 1f);
         }

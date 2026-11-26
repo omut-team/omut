@@ -33,8 +33,11 @@ namespace Omut.UI
             RectTransform paper = UiFactory.Window(canvas.transform, "CatchCard", new Vector2(820f, 640f), "Трофей!", out _);
             root = (RectTransform)paper.parent;
 
-            icon = UiFactory.Icon(paper, null, new Vector2(300f, 200f));
-            UiFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(300f, 200f), new Vector2(0f, -80f));
+            Image iconFrame = UiFactory.SlotPanel(paper, "IconFrame");
+            UiFactory.Place(iconFrame.rectTransform, new Vector2(0.5f, 1f), new Vector2(320f, 210f), new Vector2(0f, -76f));
+
+            icon = UiFactory.Icon(iconFrame.transform, null, new Vector2(280f, 180f));
+            UiFactory.Stretch(icon.rectTransform, 16f);
             icon.gameObject.AddComponent<UiWiggle>(); // трофей выпрыгивает и покачивается
 
             title = UiFactory.Label(paper, "", 44, TextAnchor.MiddleCenter, UiFactory.Theme.Ink);

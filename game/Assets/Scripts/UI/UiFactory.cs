@@ -294,7 +294,7 @@ namespace Omut.UI
             if (Skin != null && Skin.bar != null)
             {
                 Slice(back, Skin.bar, 2.5f); // деревянная рамка шкалы
-                inset = 5f;
+                inset = 4f;
             }
 
             RectTransform area = Rect(back.transform, "Area");
@@ -335,24 +335,38 @@ namespace Omut.UI
             percent.rectTransform.offsetMin = percent.rectTransform.offsetMax = Vector2.zero;
 
             RectTransform sliderRect = Rect(row, "Slider");
-            sliderRect.anchorMin = new Vector2(0.4f, 0.3f);
-            sliderRect.anchorMax = new Vector2(0.84f, 0.7f);
+            sliderRect.anchorMin = new Vector2(0.4f, 0.28f);
+            sliderRect.anchorMax = new Vector2(0.84f, 0.72f);
             sliderRect.offsetMin = sliderRect.offsetMax = Vector2.zero;
 
             Image background = sliderRect.gameObject.AddComponent<Image>();
             background.color = Theme.PaperDark;
+            float inset = 2f;
+            if (Skin != null && Skin.bar != null)
+            {
+                Slice(background, Skin.bar, 2.5f);
+                inset = 4f;
+            }
+            else
+            {
+                background.gameObject.AddComponent<Outline>().effectColor = Theme.Ink;
+            }
 
-            RectTransform fillArea = Stretch(Rect(sliderRect, "Fill Area"));
-            Image fill = Panel(fillArea, "Fill", Theme.Button);
+            RectTransform fillArea = Stretch(Rect(sliderRect, "Fill Area"), inset);
+            Image fill = Panel(fillArea, "Fill", new Color(0.42f, 0.56f, 0.38f, 1f));
             fill.rectTransform.sizeDelta = Vector2.zero;
 
             RectTransform handleArea = Stretch(Rect(sliderRect, "Handle Area"));
             handleArea.offsetMin = new Vector2(10f, 0f);
             handleArea.offsetMax = new Vector2(-10f, 0f);
             Image handle = Panel(handleArea, "Handle", Theme.Accent);
-            handle.rectTransform.sizeDelta = new Vector2(20f, 0f);
-            handle.rectTransform.anchorMin = new Vector2(0f, -0.4f);
-            handle.rectTransform.anchorMax = new Vector2(0f, 1.4f);
+            if (Skin != null && Skin.button != null)
+                Slice(handle, Skin.button, 2.5f);
+            else
+                handle.gameObject.AddComponent<Outline>().effectColor = Theme.Ink;
+            handle.rectTransform.sizeDelta = new Vector2(22f, 0f);
+            handle.rectTransform.anchorMin = new Vector2(0f, -0.35f);
+            handle.rectTransform.anchorMax = new Vector2(0f, 1.35f);
 
             var slider = sliderRect.gameObject.AddComponent<Slider>();
             slider.fillRect = fill.rectTransform;
@@ -383,10 +397,14 @@ namespace Omut.UI
             box.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             box.rectTransform.pivot = new Vector2(0f, 0.5f);
             box.rectTransform.sizeDelta = new Vector2(40f, 40f);
-            box.gameObject.AddComponent<Outline>().effectColor = Theme.Ink;
+            if (Skin != null && Skin.slot != null)
+                Slice(box, Skin.slot, 3f);
+            else
+                box.gameObject.AddComponent<Outline>().effectColor = Theme.Ink;
 
-            Image check = Panel(box.transform, "Check", Theme.Accent);
-            Stretch(check.rectTransform, 8f);
+            Image check = Panel(box.transform, "Check", Theme.Gold);
+            Stretch(check.rectTransform, 10f);
+            check.gameObject.AddComponent<Outline>().effectColor = Theme.Ink;
 
             Text label = Label(row, caption, 28, TextAnchor.MiddleLeft, Theme.Ink);
             label.rectTransform.anchorMin = Vector2.zero;
@@ -461,17 +479,20 @@ namespace Omut.UI
         // Поле ввода текста (имя, пароль, адрес сервера).
         public static InputField Input(Transform parent, string placeholder, bool password, Vector2 size)
         {
-            Image back = Panel(parent, "Input " + placeholder, Color.white);
+            Image back = Panel(parent, "Input " + placeholder, new Color(0.96f, 0.93f, 0.85f, 1f));
             back.rectTransform.sizeDelta = size;
-            back.gameObject.AddComponent<Outline>().effectColor = Theme.InkLight;
+            if (Skin != null && Skin.tag != null)
+                Slice(back, Skin.tag, 2.5f);
+            else
+                back.gameObject.AddComponent<Outline>().effectColor = Theme.InkLight;
 
             Text text = Label(back.transform, "", 28, TextAnchor.MiddleLeft, Theme.Ink);
-            Stretch(text.rectTransform, 10f);
+            Stretch(text.rectTransform, 14f);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.supportRichText = false;
 
-            Text hint = Label(back.transform, placeholder, 28, TextAnchor.MiddleLeft, new Color(0.5f, 0.5f, 0.5f));
-            Stretch(hint.rectTransform, 10f);
+            Text hint = Label(back.transform, placeholder, 28, TextAnchor.MiddleLeft, Theme.InkLight);
+            Stretch(hint.rectTransform, 14f);
             hint.fontStyle = FontStyle.Italic;
 
             var input = back.gameObject.AddComponent<InputField>();
