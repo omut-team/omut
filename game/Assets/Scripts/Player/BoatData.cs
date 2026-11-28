@@ -20,6 +20,13 @@ namespace Omut.Player
         public Sprite spriteUpRight;
         public Sprite spriteDownRight;
 
+        [Header("Позиция фонаря (в клетках от центра-низа)")]
+        public Vector2 lanternPosRight = new Vector2(0.76f, 0.87f);
+        public Vector2 lanternPosUp = new Vector2(0.02f, 1.29f);
+        public Vector2 lanternPosDown = new Vector2(-0.02f, 0.46f);
+        public Vector2 lanternPosUpRight = new Vector2(0.61f, 1.12f);
+        public Vector2 lanternPosDownRight = new Vector2(0.61f, 0.48f);
+
         [Header("Цена у Михалыча (этап 14)")]
         [Min(0)] public int price;
         [Min(0)] public int scrapPrice;

@@ -54,6 +54,8 @@ namespace Omut.UI
         // Обновить содержимое при открытии.
         protected virtual void Refresh() { }
 
+        protected virtual bool CanOpen() => true;
+
         protected virtual void OnClosed() { }
 
         protected virtual void Awake()
@@ -78,6 +80,9 @@ namespace Omut.UI
             }
 
             if (Active != null)
+                return false;
+
+            if (!CanOpen())
                 return false;
 
             GameManager game = GameManager.Instance;

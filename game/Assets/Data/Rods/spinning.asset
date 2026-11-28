@@ -25,3 +25,5 @@ MonoBehaviour:
   pull: 0.8
   favoriteFish: pike
   favoriteChance: 0.2
+  allowedZones: 14
+  twinBobbers: 0

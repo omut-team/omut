@@ -45,7 +45,9 @@ namespace Omut.Core
         public int dough;
         public int leeches;
         public List<string> rods = new List<string>();
+        public List<string> quickSlots = new List<string>();
         public string rod = "bamboo";
+        public bool carryingCatchSack;
 
         // 2 = мир по карте Ульяны. В старых сохранениях координаты лодки от прежнего озера.
         public int mapVersion;

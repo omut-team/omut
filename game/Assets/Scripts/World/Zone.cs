@@ -66,6 +66,31 @@ namespace Omut.World
 
         public static ZoneMask ToMask(ZoneId zone) => (ZoneMask)(1 << (int)zone);
 
+        public static string ZoneTitle(ZoneId zone)
+        {
+            switch (zone)
+            {
+                case ZoneId.Dock: return "Тихий причал";
+                case ZoneId.Bay: return "Заросший залив";
+                case ZoneId.Pool: return "Глубокий омут";
+                case ZoneId.Reef: return "Маячный риф";
+                default: return zone.ToString();
+            }
+        }
+
+        public static string FormatMask(ZoneMask mask)
+        {
+            if (mask == ZoneMask.All)
+                return "Все районы";
+
+            var parts = new System.Collections.Generic.List<string>(4);
+            if ((mask & ZoneMask.Dock) != 0) parts.Add("Причал");
+            if ((mask & ZoneMask.Bay) != 0) parts.Add("Залив");
+            if ((mask & ZoneMask.Pool) != 0) parts.Add("Омут");
+            if ((mask & ZoneMask.Reef) != 0) parts.Add("Риф");
+            return parts.Count > 0 ? string.Join(", ", parts) : "Нет";
+        }
+
         // В какой зоне точка. Если ни в одной, считаем, что у причала.
         public static Zone Find(Vector2 point)
         {

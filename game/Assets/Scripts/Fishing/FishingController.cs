@@ -29,14 +29,14 @@ namespace Omut.Fishing
         [SerializeField] private float maxCastDistance = 7f;
 
         [Tooltip("Как быстро бегает шкала силы (раз в секунду от 0 до 1)")]
-        [SerializeField] private float chargeSpeed = 0.9f;
+        [SerializeField] private float chargeSpeed = 1.7f;
 
         [Header("Поклёвка")]
         [Tooltip("Сколько секунд есть на подсечку")]
-        [SerializeField] private float biteWindow = 0.9f;
+        [SerializeField] private float biteWindow = 0.68f;
 
-        [SerializeField] private Vector2 biteDelayInSpot = new Vector2(2f, 5f);
-        [SerializeField] private Vector2 biteDelayOutside = new Vector2(6f, 13f);
+        [SerializeField] private Vector2 biteDelayInSpot = new Vector2(1.4f, 3.4f);
+        [SerializeField] private Vector2 biteDelayOutside = new Vector2(3.8f, 7.8f);
 
         // Связи с другими системами. По умолчанию простые, следующие этапы подставляют свои.
         public static Func<BaitType> CurrentBait = () => BaitType.Worm;        // TackleBox, этап 11
@@ -51,7 +51,9 @@ namespace Omut.Fishing
         public float CastPower { get; set; }
         public Vector2 AimTarget { get; set; }
         public bool IsBiting { get; set; }
+        public float BiteTimerRemaining { get; set; }
         public bool FakeBitePending { get; set; }
+        public bool IsReelingInputActive { get; set; }
         public TensionModel Reel { get; set; }
         public FishData HookedFish { get; private set; }
         public CatchInfo LastCatch { get; private set; }
@@ -61,6 +63,7 @@ namespace Omut.Fishing
         public float ChargeSpeed => chargeSpeed;
         public float BiteWindow => biteWindow;
         public float MaxCastDistance => maxCastDistance + (CurrentRod()?.castBonus ?? 0f);
+        public bool HasTwinBobbers => CurrentRod()?.twinBobbers ?? false;
         public Vector2 BobberPosition => bobber != null ? (Vector2)bobber.position : Vector2.zero;
         public FishingState State => state;
         public GameDatabase Database => database;
@@ -80,14 +83,26 @@ namespace Omut.Fishing
         private SpriteRenderer bobberRenderer;
         private SpriteRenderer biteIcon;
         private SpriteRenderer line;
+        private Transform bobber2;
+        private SpriteRenderer bobberRenderer2;
+        private SpriteRenderer biteIcon2;
+        private SpriteRenderer line2;
         private Vector2 bobberRest;
+        private Vector2 bobberRest2;
         private Vector2 landPoint;
+        private Vector2 landPoint2;
         private float facing = 1f;
 
         private void Awake()
         {
             Instance = this;
             selector = new FishSelector(database != null ? database.fish : new System.Collections.Generic.List<FishData>());
+
+            // Апгрейд старых значений из Main.unity при первом запуске после ребаланса скорости/сложности.
+            if (chargeSpeed < 1.3f) chargeSpeed = 1.7f;
+            if (biteWindow > 0.8f) biteWindow = 0.68f;
+            if (Mathf.Approximately(biteDelayInSpot.y, 5f)) biteDelayInSpot = new Vector2(1.4f, 3.4f);
+            if (Mathf.Approximately(biteDelayOutside.y, 13f)) biteDelayOutside = new Vector2(3.8f, 7.8f);
 
             Idle = new IdleState(this);
             Charging = new ChargingState(this);
@@ -154,13 +169,21 @@ namespace Omut.Fishing
             Vector2 origin = transform.position;
             Vector2 direction = new Vector2(facing, 0f);
 
-            Camera cam = Camera.main;
-            if (cam != null && UnityEngine.InputSystem.Mouse.current != null)
+            Vector2 arrowDir = Controls.ArrowDirection;
+            if (arrowDir.sqrMagnitude > 0.01f)
             {
-                Vector2 mouse = cam.ScreenToWorldPoint(Controls.MouseScreenPosition);
-                Vector2 toMouse = mouse - origin;
-                if (toMouse.sqrMagnitude > 0.25f)
-                    direction = toMouse.normalized;
+                direction = arrowDir.normalized;
+            }
+            else
+            {
+                Camera cam = Camera.main;
+                if (cam != null && UnityEngine.InputSystem.Mouse.current != null)
+                {
+                    Vector2 mouse = cam.ScreenToWorldPoint(Controls.MouseScreenPosition);
+                    Vector2 toMouse = mouse - origin;
+                    if (toMouse.sqrMagnitude > 0.25f)
+                        direction = toMouse.normalized;
+                }
             }
 
             return origin + direction * Mathf.Lerp(minCastDistance, MaxCastDistance, power);
@@ -194,6 +217,27 @@ namespace Omut.Fishing
             RepickFish();
         }
 
+        public Vector2 TwinSecondaryTarget(Vector2 from, Vector2 primary)
+        {
+            Vector2 dir = (primary - from);
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : new Vector2(facing, 0f);
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+            Vector2 optionA = primary + perp * 0.85f;
+            if (IsWater(optionA))
+                return optionA;
+            Vector2 optionB = primary - perp * 0.85f;
+            if (IsWater(optionB))
+                return optionB;
+            Vector2 optionC = primary + (from - primary).normalized * 0.45f;
+            return IsWater(optionC) ? optionC : primary;
+        }
+
+        public void SetSecondaryLandPoint(Vector2 point)
+        {
+            landPoint2 = point;
+            bobberRest2 = point;
+        }
+
         // Выбрать, кто клюнет (заново после пропущенной поклёвки).
         public void RepickFish()
         {
@@ -205,10 +249,10 @@ namespace Omut.Fishing
             }
 
             var conditions = new CastConditions(CastZone, CurrentPhase(), CurrentBait(), CastDistance, InSpot, ChestAllowed());
-            HookedFish = selector.Pick(conditions);
+            HookedFish = HasTwinBobbers ? selector.PickTwinSlot(conditions) : selector.Pick(conditions);
 
             // Любимая добыча наживки или удочки (тесто: карп, пиявка: сом, магнитная: железо), если она тут водится.
-            if (HookedFish != null)
+            if (HookedFish != null && !(HasTwinBobbers && HookedFish.isJunk))
             {
                 FishData favorite = Favorite(CurrentBaitData()?.favoriteFish, CurrentBaitData()?.favoriteChance ?? 0f, conditions)
                                     ?? Favorite(CurrentRod()?.favoriteFish, CurrentRod()?.favoriteChance ?? 0f, conditions);
@@ -238,12 +282,10 @@ namespace Omut.Fishing
             {
                 case BaitType.Phosphor when CurrentPhase() != DayPhase.Night:
                     return "Фосфорная блесна днём бесполезна. Смени наживку (Q).";
-                case BaitType.Worm when CastZone == ZoneId.Reef:
-                    return "На рифе на червя не клюёт. Днём нужна блесна, ночью фосфорная (Q).";
-                case BaitType.Worm when CurrentPhase() == DayPhase.Evening:
-                    return "В сумерках на червя не клюёт. Возьми блесну (Q).";
-                case BaitType.Spoon when CastZone == ZoneId.Bay:
-                    return "В заливе мирная рыба. Попробуй червя (Q).";
+                case BaitType.Phosphor when CastZone == ZoneId.Dock || CastZone == ZoneId.Bay:
+                    return "Ночные мутанты держатся глубже — плыви в Омут или на Риф.";
+                case BaitType.Worm when CastZone == ZoneId.Reef && CurrentPhase() != DayPhase.Night:
+                    return "На рифе днём на червя не клюёт. Нужна блесна (Q).";
                 default:
                     return "Не клюёт. Попробуй другое место, наживку или время.";
             }
@@ -261,22 +303,54 @@ namespace Omut.Fishing
 
         // ---------- итог ----------
 
-        public void OnCaught()
+        private CatchInfo CreateCatchInfo(FishData fish)
         {
-            FishData fish = HookedFish;
             float weight = selector.RollWeight(fish);
             bool night = CurrentPhase() == DayPhase.Night;
             int day = DayNightCycle.Instance != null ? DayNightCycle.Instance.Clock.Day : 1;
+            return new CatchInfo(fish, weight, night, CastZone, day);
+        }
 
-            LastCatch = new CatchInfo(fish, weight, night, CastZone, day);
+        public void OnCaught()
+        {
+            FishData fish = HookedFish;
+            CatchInfo first = CreateCatchInfo(fish);
+            LastCatch = first;
             // Улов вылетает из воды в лодку (рыба, мусор, сундучок). Хозяина Омута показывает финал.
             if (!fish.isBoss && fish.sprite != null)
                 StartCoroutine(FlyToBoat(fish.sprite, BobberPosition, RodTip));
+
+            CatchInfo second = null;
+            if (!fish.isBoss && HasTwinBobbers && ForcedFish() == null)
+            {
+                var conditions = new CastConditions(CastZone, CurrentPhase(), CurrentBait(), CastDistance, InSpot, ChestAllowed());
+                FishData fish2 = selector.PickTwinSlot(conditions);
+                if (fish2 != null)
+                {
+                    second = CreateCatchInfo(fish2);
+                    Vector2 from2 = bobber2 != null && bobber2.gameObject.activeSelf ? (Vector2)bobber2.position : BobberPosition;
+                    if (!fish2.isBoss && fish2.sprite != null)
+                        StartCoroutine(FlyToBoat(fish2.sprite, from2, RodTip));
+                }
+            }
+
             GameEvents.RaiseBaitUsed(CurrentBait());
             SetState(Caught);
             Sfx("fish_splash"); // улов вылетает из воды
             Sfx("caught");
-            GameEvents.RaiseFishCaught(LastCatch);
+            GameEvents.RaiseFishCaught(first);
+            if (second != null)
+                GameEvents.RaiseFishCaught(second);
+        }
+
+        public void OnRodUnsuitable(RodData rod)
+        {
+            string zoneName = Zone.ZoneTitle(CastZone);
+            string rodName = rod != null ? rod.displayName : "эта удочка";
+            Notifications.Show($"Рыба сорвалась! Удочка «{rodName}» не подходит для района «{zoneName}».", UiFactory.Theme.Bad);
+            Sfx("line_break");
+            GameEvents.RaiseCatchLost(HookedFish, false);
+            StopFishing();
         }
 
         // Вытаскивание: картинка улова по дуге от поплавка к лодке, кувыркается и пропадает у борта.
@@ -348,27 +422,32 @@ namespace Omut.Fishing
 
         private void CreateTackle()
         {
-            bobber = new GameObject("Bobber").transform;
-            bobberRenderer = bobber.gameObject.AddComponent<SpriteRenderer>();
-            bobberRenderer.sprite = bobberSprite;
-            bobberRenderer.sortingOrder = -4; // на воде: под лодкой и камнями, над кругами
-
-            var icon = new GameObject("BiteIcon");
-            icon.transform.SetParent(bobber, false);
-            icon.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            biteIcon = icon.AddComponent<SpriteRenderer>();
-            biteIcon.sprite = biteSprite;
-            biteIcon.sortingOrder = 230;
-            if (database != null && database.unlitMaterial != null)
-                biteIcon.sharedMaterial = database.unlitMaterial; // "!" видно и ночью в тумане
-
-            var lineObject = new GameObject("FishingLine");
-            line = lineObject.AddComponent<SpriteRenderer>();
-            line.sprite = lineSprite;
-            line.color = new Color(0.95f, 0.95f, 0.9f, 0.8f);
-            line.sortingOrder = 6;
-
+            CreateBobberRig("Bobber", out bobber, out bobberRenderer, out biteIcon, out line);
+            CreateBobberRig("Bobber2", out bobber2, out bobberRenderer2, out biteIcon2, out line2);
             HideTackle();
+        }
+
+        private void CreateBobberRig(string namePrefix, out Transform rigBobber, out SpriteRenderer rigRenderer, out SpriteRenderer rigBite, out SpriteRenderer rigLine)
+        {
+            rigBobber = new GameObject(namePrefix).transform;
+            rigRenderer = rigBobber.gameObject.AddComponent<SpriteRenderer>();
+            rigRenderer.sprite = bobberSprite;
+            rigRenderer.sortingOrder = -4; // на воде: под лодкой и камнями, над кругами
+
+            var icon = new GameObject(namePrefix + "BiteIcon");
+            icon.transform.SetParent(rigBobber, false);
+            icon.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            rigBite = icon.AddComponent<SpriteRenderer>();
+            rigBite.sprite = biteSprite;
+            rigBite.sortingOrder = 230;
+            if (database != null && database.unlitMaterial != null)
+                rigBite.sharedMaterial = database.unlitMaterial; // "!" видно и ночью в тумане
+
+            var lineObject = new GameObject(namePrefix + "Line");
+            rigLine = lineObject.AddComponent<SpriteRenderer>();
+            rigLine.sprite = lineSprite;
+            rigLine.color = new Color(0.95f, 0.95f, 0.9f, 0.8f);
+            rigLine.sortingOrder = 6;
         }
 
         public void HideTackle()
@@ -377,6 +456,8 @@ namespace Omut.Fishing
                 return;
             bobber.gameObject.SetActive(false);
             line.gameObject.SetActive(false);
+            if (bobber2 != null) bobber2.gameObject.SetActive(false);
+            if (line2 != null) line2.gameObject.SetActive(false);
         }
 
         public void ShowBobber(Vector2 position)
@@ -384,6 +465,17 @@ namespace Omut.Fishing
             bobber.gameObject.SetActive(true);
             line.gameObject.SetActive(true);
             MoveBobber(position);
+            if (bobber2 != null) bobber2.gameObject.SetActive(false);
+            if (line2 != null) line2.gameObject.SetActive(false);
+        }
+
+        public void ShowTwinBobber(Vector2 position)
+        {
+            if (bobber2 == null)
+                return;
+            bobber2.gameObject.SetActive(true);
+            line2.gameObject.SetActive(true);
+            MoveTwinBobber(position);
         }
 
         public void MoveBobber(Vector2 position)
@@ -392,32 +484,55 @@ namespace Omut.Fishing
             bobberRest = position;
         }
 
+        public void MoveTwinBobber(Vector2 position)
+        {
+            if (bobber2 == null)
+                return;
+            bobber2.position = position;
+            bobberRest2 = position;
+        }
+
         // Поплавок покачивается на воде (сильнее при поклёвке).
         public void BobBobber(float amount)
         {
             float wobble = Mathf.Sin(Time.time * (IsBiting ? 22f : 3f)) * amount;
             bobber.position = bobberRest + new Vector2(0f, wobble * 0.5f);
             biteIcon.enabled = IsBiting;
+
+            if (bobber2 != null && bobber2.gameObject.activeSelf)
+            {
+                float wobble2 = Mathf.Sin(Time.time * (IsBiting ? 22f : 3f) + 1.15f) * amount;
+                bobber2.position = bobberRest2 + new Vector2(0f, wobble2 * 0.5f);
+                biteIcon2.enabled = IsBiting;
+            }
         }
 
         // Во время вываживания поплавок подтягивается к лодке по мере прогресса.
         public void PullBobberTowardsBoat(float progress)
         {
             bobberRest = Vector2.Lerp(landPoint, RodTip, progress * 0.85f);
+            if (bobber2 != null && bobber2.gameObject.activeSelf)
+                bobberRest2 = Vector2.Lerp(landPoint2, RodTip, progress * 0.85f);
         }
 
         private void UpdateLine()
         {
-            if (!line.gameObject.activeSelf)
+            UpdateRigLine(line, bobber);
+            UpdateRigLine(line2, bobber2);
+        }
+
+        private void UpdateRigLine(SpriteRenderer rigLine, Transform rigBobber)
+        {
+            if (rigLine == null || rigBobber == null || !rigLine.gameObject.activeSelf)
                 return;
 
             Vector2 a = RodTip;
-            Vector2 b = bobber.position;
+            Vector2 b = rigBobber.position;
             Vector2 d = b - a;
-            line.transform.position = (a + b) * 0.5f;
-            line.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            rigLine.transform.position = (a + b) * 0.5f;
+            rigLine.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             // fx_white 4x4 px = 0.125 клетки, растягиваем до длины лески и толщины ~1 px.
-            line.transform.localScale = new Vector3(d.magnitude / 0.125f, 0.25f, 1f);
+            rigLine.transform.localScale = new Vector3(d.magnitude / 0.125f, 0.25f, 1f);
         }
 
         private void UpdateFacing()

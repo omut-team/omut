@@ -108,8 +108,41 @@ namespace Omut.EditorTools
             skin.mapFrame = OmutDataBuilder.FindSprite("ui_map_frame");
             skin.compassRose = OmutDataBuilder.FindSprite("ui_compass_rose");
             skin.agedMap = OmutDataBuilder.FindSprite("ui_world_map_aged");
+            skin.fishFrame = OmutDataBuilder.FindSprite("ui_fish_frame");
+            skin.fishWater = OmutDataBuilder.FindSprite("ui_fish_water");
+            skin.fishZone = OmutDataBuilder.FindSprite("ui_fish_zone");
+            skin.fishDanger = OmutDataBuilder.FindSprite("ui_fish_danger");
+            skin.fishBobber = OmutDataBuilder.FindSprite("ui_fish_bobber");
+            skin.fishTarget = OmutDataBuilder.FindSprite("ui_fish_target");
+            skin.fishProgress = OmutDataBuilder.FindSprite("ui_fish_progress");
+            skin.fishReelIcon = OmutDataBuilder.FindSprite("ui_fish_reel_icon");
+            skin.castFrame = OmutDataBuilder.FindSprite("ui_cast_frame");
+            skin.castFill = OmutDataBuilder.FindSprite("ui_cast_fill");
+            skin.biteBanner = OmutDataBuilder.FindSprite("ui_bite_banner");
+            skin.castAim = OmutDataBuilder.FindSprite("fx_cast_aim");
+            skin.sackBack = OmutDataBuilder.FindSprite("hero_sack_back");
+            skin.sackSide = OmutDataBuilder.FindSprite("hero_sack_side");
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
+        }
+
+        [InitializeOnLoadMethod]
+        private static void AutoSyncFishingUiSkin()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode)
+                    return;
+                UiSkin skin = AssetDatabase.LoadAssetAtPath<UiSkin>(UiSkinPath);
+                if (skin == null || (skin.fishFrame != null && skin.castAim != null && skin.biteBanner != null
+                    && skin.sackBack != null && skin.sackSide != null))
+                    return;
+                if (OmutDataBuilder.FindSprite("ui_fish_frame") == null)
+                    return;
+                ArtImportSettings.FixBorders();
+                ArtImportSettings.FixPivots();
+                EnsureUiSkin();
+            };
         }
 
         public const string UnlitMaterialPath = "Assets/Art/Materials/SpriteUnlit.mat";

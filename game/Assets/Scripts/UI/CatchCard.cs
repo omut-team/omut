@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Omut.Core;
 using Omut.Fishing;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace Omut.UI
         private Text details;
         private Text note;
         private Text error;
+        private readonly Queue<CatchInfo> queue = new Queue<CatchInfo>();
         private CatchInfo current;
         private bool needsRender;
         private float showAt;
@@ -71,12 +73,19 @@ namespace Omut.UI
         private void Show(CatchInfo info)
         {
             // Хозяина Омута показывает финал (BossEncounter), не карточка.
-            if (info.fish != null && info.fish.isBoss)
+            if (info == null || (info.fish != null && info.fish.isBoss))
                 return;
 
-            current = info;
-            needsRender = true;
-            showAt = Time.unscaledTime + ShowDelay;
+            if (current == null && !needsRender && !root.gameObject.activeSelf)
+            {
+                current = info;
+                needsRender = true;
+                showAt = Time.unscaledTime + ShowDelay;
+            }
+            else
+            {
+                queue.Enqueue(info);
+            }
         }
 
         private void LateUpdate()
@@ -115,7 +124,8 @@ namespace Omut.UI
 
             note.text = fish.isChest ? "Внутри страница дневника деда! Читать: J"
                 : fish.isJunk ? "Не рыба, а мусор. Тарас даст пару монет."
-                : (info.isNewRecord ? "Новая запись в журнале!" : "");
+                : (info.isNewRecord ? "Новая запись в журнале!"
+                : (queue.Count > 0 ? "Двойной улов! Впереди ещё одна добыча." : ""));
             UiFactory.SetButtonText(keepButton, fish.isChest ? "Забрать (Space)" : "В трюм (Space)");
             releaseButton.gameObject.SetActive(!fish.isChest);
             UiFactory.SetButtonText(releaseButton, fish.isJunk ? "Выбросить" : "Отпустить");
@@ -148,6 +158,7 @@ namespace Omut.UI
         // Закрыть карточку, отпустив рыбу (обморок, автотесты).
         public void Dismiss()
         {
+            queue.Clear();
             if (current != null)
                 Close();
         }
@@ -165,6 +176,14 @@ namespace Omut.UI
 
         private void Close()
         {
+            if (queue.Count > 0)
+            {
+                current = queue.Dequeue();
+                needsRender = false;
+                Render(current);
+                return;
+            }
+
             current = null;
             root.gameObject.SetActive(false);
             FishingController.Instance?.FinishCatch();

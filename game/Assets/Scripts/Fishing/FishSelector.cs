@@ -127,6 +127,58 @@ namespace Omut.Fishing
             return candidates[candidates.Count - 1];
         }
 
+        public const float TwinJunkChance = 0.30f;
+
+        // Выбор одного слота для двупоплавочной удочки: независимо выпадает рыба или мусор (рыба+рыба, рыба+мусор, мусор+мусор).
+        public FishData PickTwinSlot(CastConditions c)
+        {
+            List<FishData> candidates = Candidates(c);
+            if (!candidates.Exists(IsRealFish))
+                return null;
+
+            var realFish = new List<FishData>();
+            var junk = new List<FishData>();
+            float fishTotal = 0f;
+
+            foreach (FishData item in candidates)
+            {
+                if (IsRealFish(item))
+                {
+                    realFish.Add(item);
+                    fishTotal += Weight(item, c.inSpot);
+                }
+                else if (item.isJunk)
+                {
+                    junk.Add(item);
+                }
+            }
+
+            if (junk.Count == 0 && allFish != null)
+            {
+                foreach (FishData item in allFish)
+                {
+                    if (item != null && item.isJunk)
+                        junk.Add(item);
+                }
+            }
+
+            if (junk.Count > 0 && random.NextDouble() < TwinJunkChance)
+                return junk[random.Next(junk.Count)];
+
+            if (fishTotal <= 0f || realFish.Count == 0)
+                return candidates[random.Next(candidates.Count)];
+
+            double roll = random.NextDouble() * fishTotal;
+            foreach (FishData item in realFish)
+            {
+                roll -= Weight(item, c.inSpot);
+                if (roll <= 0)
+                    return item;
+            }
+
+            return realFish[realFish.Count - 1];
+        }
+
         // Вес пойманной рыбы. Крупные попадаются реже (квадрат случайного числа).
         public float RollWeight(FishData fish)
         {

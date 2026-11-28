@@ -117,11 +117,6 @@ namespace Omut.Tests
             ShopUI.Instance.Close();
             yield return null;
 
-            Object.FindAnyObjectByType<InventoryUI>().Open();
-            yield return new WaitForSeconds(0.2f);
-            yield return Shot("hold");
-            Object.FindAnyObjectByType<InventoryUI>().Close();
-
             Object.FindAnyObjectByType<BagUI>().Open();
             yield return new WaitForSeconds(0.2f);
             yield return Shot("bag");
@@ -143,6 +138,11 @@ namespace Omut.Tests
 
             DockingZone.Instance.Board();
             yield return new WaitForSeconds(0.3f);
+            Object.FindAnyObjectByType<InventoryUI>().Open();
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("hold");
+            Object.FindAnyObjectByType<InventoryUI>().Close();
+            yield return null;
             yield return Shot("boat");
             FishingController fishing = FishingController.Instance;
             fishing.SetState(fishing.Charging);

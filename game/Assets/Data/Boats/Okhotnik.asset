@@ -18,6 +18,11 @@ MonoBehaviour:
   spriteDown: {fileID: 21300000, guid: 0e6bd24392891244894754422f784e43, type: 3}
   spriteUpRight: {fileID: 21300000, guid: 8bbcba2a97382d945bb8b85559f40f78, type: 3}
   spriteDownRight: {fileID: 21300000, guid: 4a142130ec1505b408f1e6d911a67205, type: 3}
+  lanternPosRight: {x: 0.3, y: 0.56}
+  lanternPosUp: {x: 0.01, y: 0.99}
+  lanternPosDown: {x: -0.01, y: 0.64}
+  lanternPosUpRight: {x: 0.16, y: 0.79}
+  lanternPosDownRight: {x: 0.13, y: 0.56}
   price: 3500
   scrapPrice: 6
   maxSpeed: 4.2

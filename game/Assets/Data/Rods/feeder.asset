@@ -25,3 +25,5 @@ MonoBehaviour:
   pull: 0.75
   favoriteFish: black_catfish
   favoriteChance: 0.15
+  allowedZones: 14
+  twinBobbers: 0

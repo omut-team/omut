@@ -68,11 +68,57 @@ namespace Omut.EditorTools
         private static void BuildLakeFromMap(Transform world)
         {
             LoadMask();
-            Plain(world, "LakeMap", "world_map", Lake.center, -40);
+            if (!BuildLakeTiles(world))
+                Plain(world, "LakeMap", "world_map", Lake.center, -40);
 
             Composite(world, "Shore", (c, r) => mask[c, r] == '#' && !Walkable(c, r), false);
             Composite(world, "ReefRocks", (c, r) => mask[c, r] == 'r', true);
             Composite(world, "Snags", (c, r) => mask[c, r] == 'x', true);
+        }
+
+        // Собирает фон озера из 32 HD-тайлов (8x4, 10032x5646) без потери качества.
+        private static bool BuildLakeTiles(Transform world)
+        {
+            const int cols = 8;
+            const int rows = 4;
+            const float totalW = 10032f;
+            const float totalH = 5646f;
+
+            if (OmutDataBuilder.FindSprite("world_map_tile_0_0") == null)
+                return false;
+
+            var root = new GameObject("LakeMap").transform;
+            root.SetParent(world, false);
+            root.position = Lake.center;
+
+            for (int r = 0; r < rows; r++)
+            {
+                float y0 = Mathf.Round(totalH * r / rows);
+                float y1 = Mathf.Round(totalH * (r + 1) / rows);
+                for (int c = 0; c < cols; c++)
+                {
+                    Sprite sp = OmutDataBuilder.FindSprite($"world_map_tile_{c}_{r}");
+                    if (sp == null)
+                        continue;
+
+                    float x0 = Mathf.Round(totalW * c / cols);
+                    float x1 = Mathf.Round(totalW * (c + 1) / cols);
+
+                    float wx = Lake.xMin + ((x0 + x1) * 0.5f / totalW) * Lake.width;
+                    float wy = Lake.yMax - ((y0 + y1) * 0.5f / totalH) * Lake.height;
+
+                    var go = new GameObject($"Tile_{c}_{r}");
+                    go.transform.SetParent(root, false);
+                    go.transform.position = new Vector2(wx, wy);
+                    // Микро-нахлёст 0.05%, чтобы при движении камеры не просвечивали субпиксельные швы.
+                    go.transform.localScale = new Vector3(1.0005f, 1.0005f, 1f);
+                    var sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = sp;
+                    sr.sortingOrder = -40;
+                }
+            }
+
+            return true;
         }
 
         // Берег одним составным коллайдером. hazard = удар о него ломает лодку (скалы, коряги).

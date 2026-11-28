@@ -57,9 +57,9 @@ namespace Omut.UI
             panelText.lineSpacing = 1.1f;
 
             Canvas canvas = UiFactory.CreateCanvas("PromptCanvas", 22, transform);
-            promptText = UiFactory.HudLabel(canvas.transform, "", 36, TextAnchor.MiddleCenter);
+            promptText = UiFactory.HudLabel(canvas.transform, "", 34, TextAnchor.MiddleCenter);
             promptText.color = UiFactory.Theme.Gold;
-            UiFactory.Place(promptText.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 60f), new Vector2(0f, 210f));
+            UiFactory.Place(promptText.rectTransform, new Vector2(0.5f, 0f), new Vector2(1500f, 92f), new Vector2(0f, 200f));
         }
 
         private void LateUpdate()

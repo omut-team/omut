@@ -24,7 +24,7 @@ MonoBehaviour:
   maxWeight: 1.8
   pricePerKg: 15
   rarity: 0
-  time: 1
+  time: 3
   zones: 15
   bait: 1
   minCastDistance: 0

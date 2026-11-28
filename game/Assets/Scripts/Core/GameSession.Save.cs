@@ -22,6 +22,7 @@ namespace Omut.Core
             Capturing = null;
             Applying = null;
             BoatChanged = null;
+            CatchSackChanged = null;
         }
 
         private void HookSaving()
@@ -134,6 +135,7 @@ namespace Omut.Core
             CaptureBoats(data);
             data.panic = Panic.Value;
             data.diaryPages = DiaryPages;
+            data.carryingCatchSack = CarryingCatchSack;
             Capturing?.Invoke(data);
             return data;
         }
@@ -187,6 +189,7 @@ namespace Omut.Core
             else
                 DockingZone.Instance?.Restore(true, DockingZone.Instance.MooringPosition, DockingZone.Instance.StartPosition);
 
+            SetCarryingCatchSack(PlayerWalker.OnFoot && data.carryingCatchSack);
             ApplyQuests(data);
             ApplyBoats(data);
             SetDiaryPages(data.diaryPages);

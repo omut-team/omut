@@ -122,6 +122,12 @@ namespace Omut.Tests
             GameWindow[] windows = Object.FindObjectsByType<GameWindow>(FindObjectsSortMode.None);
             Assert.Greater(windows.Length, 0);
 
+            var hold = Object.FindAnyObjectByType<Omut.Inventory.InventoryUI>();
+            Assert.IsFalse(hold.Open(), "На берегу трюм не должен открываться");
+
+            Omut.Player.DockingZone.Instance.Board();
+            yield return null;
+
             foreach (GameWindow window in windows)
             {
                 Assert.IsTrue(window.Open(), "Не открылось окно " + window.GetType().Name);
@@ -389,13 +395,19 @@ namespace Omut.Tests
             Assert.AreEqual(0, Hotbar.Instance.Selected);
             Assert.IsFalse(Hotbar.HoldsLantern);
             Assert.IsNotNull(BoatRider.Instance);
+            Assert.AreEqual(1, GameSession.Instance.OwnedRods().Count, "На старте только одна удочка");
 
-            // Блёсен ещё нет: в руку не берутся, остаётся червь.
-            int spoons = GameSession.Instance.Tackle.Count(BaitType.Spoon);
-            Hotbar.Instance.Use(3);
-            Assert.AreEqual(spoons > 0 ? 3 : 0, Hotbar.Instance.Selected, "Блесна на 4-й ячейке");
+            // Слоты 2 и 3 пустые на старте: переключение на пустой слот не меняет выбранную удочку.
             Hotbar.Instance.Use(1);
-            Assert.AreEqual(spoons > 0 ? 3 : 0, Hotbar.Instance.Selected, "Опарыша ещё нет");
+            Assert.AreEqual(0, Hotbar.Instance.Selected, "Второй быстрый слот пуст");
+
+            // Покупаем/выдаём вторую удочку и перекладываем во 2-й быстрый слот.
+            RodData telescopic = GameSession.Instance.Database.FindRod("telescopic");
+            GameSession.Instance.GiveRod(telescopic, equip: false);
+            Assert.IsTrue(GameSession.Instance.AssignQuickSlot(1, telescopic));
+            Hotbar.Instance.Use(1);
+            Assert.AreEqual(1, Hotbar.Instance.Selected);
+            Assert.AreEqual(telescopic, GameSession.Instance.CurrentRod);
 
             Hotbar.Instance.Use(Hotbar.LanternSlot);
             Assert.IsTrue(Hotbar.HoldsLantern);
@@ -408,6 +420,9 @@ namespace Omut.Tests
         {
             GameEvents.RaiseNewGameStarted();
             GameManager.Instance.StartGame();
+            yield return null;
+
+            DockingZone.Instance.Board();
             yield return null;
 
             var hold = Object.FindAnyObjectByType<InventoryUI>();

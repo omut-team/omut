@@ -38,6 +38,24 @@ namespace Omut.UI
         public Sprite compassRose;    // роза ветров на карте
         public Sprite agedMap;        // состаренная карта озера для UI
 
+        [Header("Рыбалка (Art/UI/Fishing)")]
+        public Sprite fishFrame;      // деревянно-латунная панель вываживания
+        public Sprite fishWater;      // бесшовная вода канала
+        public Sprite fishZone;       // зелёный коридор с латунными скобами
+        public Sprite fishDanger;     // красная зона натяжения
+        public Sprite fishBobber;     // поплавок-ползунок на шкале
+        public Sprite fishTarget;     // рыбка внутри зелёного коридора
+        public Sprite fishProgress;   // золотая полоса прогресса
+        public Sprite fishReelIcon;   // вращающаяся латунная катушка
+        public Sprite castFrame;      // рамка шкалы заброса
+        public Sprite castFill;       // градиент силы заброса
+        public Sprite biteBanner;     // баннер поклёвки
+        public Sprite castAim;        // прицел заброса на воде
+
+        [Header("Персонаж (Art/Characters)")]
+        public Sprite sackBack;       // мешок с уловом за спиной (вид сзади/спереди)
+        public Sprite sackSide;       // мешок с уловом за спиной (вид сбоку)
+
         private static UiSkin current;
         private static bool loaded;
 

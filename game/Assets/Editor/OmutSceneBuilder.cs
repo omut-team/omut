@@ -40,6 +40,7 @@ namespace Omut.EditorTools
             OmutDataBuilder.Build(false);
             ArtImportSettings.FixPivots();
             ArtImportSettings.FixBorders();
+            ArtImportSettings.FixMapTiles();
             EnsureUiSkin();
             EnsureUnlitMaterial();
 
@@ -56,7 +57,7 @@ namespace Omut.EditorTools
             SetRef(menu, "buttonSprite", OmutDataBuilder.FindSprite("ui_button_plank"));
             EnsureComponent<PauseMenu>(ui);
             EnsureComponent<Notifications>(ui);
-            SetRef(EnsureComponent<CastPowerBar>(ui), "aimSprite", OmutDataBuilder.FindSprite("fx_soft_circle"));
+            SetRef(EnsureComponent<CastPowerBar>(ui), "aimSprite", OmutDataBuilder.FindSprite("fx_cast_aim") ?? OmutDataBuilder.FindSprite("fx_soft_circle"));
             EnsureComponent<BitePrompt>(ui);
             EnsureComponent<TensionBar>(ui);
             EnsureComponent<CatchCard>(ui);
@@ -259,6 +260,12 @@ namespace Omut.EditorTools
                 SetRef(fishing, "bobberSprite", OmutDataBuilder.FindSprite("obj_bobber"));
                 SetRef(fishing, "biteSprite", OmutDataBuilder.FindSprite("fx_bite"));
                 SetRef(fishing, "lineSprite", OmutDataBuilder.FindSprite("fx_white"));
+                var fishingSo = new SerializedObject(fishing);
+                fishingSo.FindProperty("chargeSpeed").floatValue = 1.7f;
+                fishingSo.FindProperty("biteWindow").floatValue = 0.68f;
+                fishingSo.FindProperty("biteDelayInSpot").vector2Value = new Vector2(1.4f, 3.4f);
+                fishingSo.FindProperty("biteDelayOutside").vector2Value = new Vector2(3.8f, 7.8f);
+                fishingSo.ApplyModifiedPropertiesWithoutUndo();
                 foreach (SpriteRenderer boatSprite in boat.GetComponentsInChildren<SpriteRenderer>())
                     boatSprite.sortingOrder = StandingOrder;
                 var damage = EnsureComponent<BoatDamage>(boat.gameObject);
@@ -270,7 +277,7 @@ namespace Omut.EditorTools
             if (cam == null)
                 return;
 
-            cam.orthographicSize = 7f; // мир по карте Ульяны: видно больше озера
+            cam.orthographicSize = 8.2f; // чуть шире обзор и выше резкость карты
             cam.backgroundColor = new Color(0.1f, 0.16f, 0.12f);
             if (boat != null)
                 cam.transform.position = new Vector3(BoatStart.x, BoatStart.y, -10f);
