@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Omut.Core;
 using Omut.Fishing;
 using Omut.Player;
@@ -7,55 +8,53 @@ using UnityEngine.UI;
 
 namespace Omut.UI
 {
-    // Панель предметов внизу экрана, как в Minecraft.
-    // 1-3: удочка с червём, блесной или фосфорной блесной (что на крючке), 4: фонарь в руке.
-    // 5: выпить чай, 6: открыть карту (эти два сразу срабатывают, в руку не берутся).
-    // Колесо мыши листает то, что можно держать в руке (1-4).
+    // Нижняя панель быстрого доступа:
+    // 1-3 — 3 динамических быстрых слота для удочек (перекладываются из сумки B);
+    // отдельно выделены 2 слота: керосиновая лампа (F) и термос с чаем (C).
     public class Hotbar : MonoBehaviour
     {
         public static Hotbar Instance { get; private set; }
 
-        // 1-6: удочка с наживкой (червь, опарыш, тесто, блесна, фосфорная, пиявка), 7 фонарь, 8 чай, 9 карта.
-        public const int RodSlots = 6;
-        public const int LanternSlot = 6;
-        public const int ThermosSlot = 7;
-        public const int MapSlot = 8;
-        public const int SlotCount = 9;
+        public const int RodSlots = GameSession.QuickSlotCount; // 3
+        public const int LanternSlot = 3;
+        public const int ThermosSlot = 4;
+        public const int SlotCount = 5;
 
-        private static readonly BaitType[] RodBaits = TackleBox.Order;
-        private static readonly Key[] Keys =
-            { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
-
-        private static string Name(int slot)
-        {
-            if (slot < RodSlots)
-                return "Удочка: " + (GameSession.Instance != null ? GameSession.Instance.BaitTitle(RodBaits[slot]).ToLower() : RodBaits[slot].ToString());
-            return slot == LanternSlot ? "Фонарь" : slot == ThermosSlot ? "Термос с чаем" : "Карта";
-        }
-
-        private readonly Image[] rodIcons = new Image[RodSlots];
+        private static readonly Key[] RodKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+        private static readonly string[] SlotHints = { "1", "2", "3", "F", "C" };
 
         [SerializeField] private Sprite rodSprite;
         [SerializeField] private Sprite lanternSprite;
         [SerializeField] private Sprite thermosSprite;
         [SerializeField] private Sprite mapSprite;
-        [SerializeField] private Sprite[] baitSprites = new Sprite[RodSlots];
+        [SerializeField] private Sprite[] baitSprites = new Sprite[TackleBox.Order.Length];
 
         private RectTransform bar;
         private readonly Image[] frames = new Image[SlotCount];
+        private readonly Image[] icons = new Image[SlotCount];
+        private readonly Image[] baitBadges = new Image[RodSlots];
         private readonly Text[] counts = new Text[SlotCount];
         private Text caption;
         private float captionTimer;
 
-        // Что выбрано в руке: 0-5 удочка (с наживкой), 6 фонарь.
+        // 0..2 — быстрый слот удочки, 3 — фонарь.
         public int Selected { get; private set; }
 
         public static bool HoldsLantern => Instance != null && Instance.Selected == LanternSlot;
 
-        // Картинка предмета в руке Сымона (удочка или фонарь).
-        public static Sprite HeldSprite => Instance == null ? null : HoldsLantern ? Instance.lanternSprite : RodSprite;
+        // Предмет в руке Сымона (фонарь или выбранная удочка).
+        public static Sprite HeldSprite
+        {
+            get
+            {
+                if (Instance == null)
+                    return null;
+                if (HoldsLantern)
+                    return Instance.lanternSprite;
+                return GameSession.Instance != null && GameSession.Instance.CurrentRod != null ? RodSprite : null;
+            }
+        }
 
-        // Удочка, которая сейчас в руке (купленная у Тараса), или стартовая картинка.
         public static Sprite RodSprite
         {
             get
@@ -91,52 +90,65 @@ namespace Omut.UI
         private void Build()
         {
             Canvas canvas = UiFactory.CreateCanvas("HotbarCanvas", 21, transform);
-            const float size = 92f, gap = 8f;
-            float width = SlotCount * size + (SlotCount - 1) * gap;
+            const float size = 92f, gap = 8f, utilityGap = 28f;
+            float rodsWidth = RodSlots * size + (RodSlots - 1) * gap;
+            float width = rodsWidth + utilityGap + 2 * size + gap;
 
             bar = UiFactory.Rect(canvas.transform, "Hotbar");
-            UiFactory.Place(bar, new Vector2(0.5f, 0f), new Vector2(width, size), new Vector2(0f, 16f));
+            UiFactory.Place(bar, new Vector2(0.5f, 0f), new Vector2(width, size + 16f), new Vector2(0f, 14f));
 
-            var icons = new Sprite[SlotCount];
-            for (int i = 0; i < RodSlots; i++)
-                icons[i] = rodSprite;
-            icons[LanternSlot] = lanternSprite;
-            icons[ThermosSlot] = thermosSprite;
-            icons[MapSlot] = mapSprite;
+            // Отдельный фон для 2 выделенных слотов снаряжения (лампа и термос).
+            Image utilityTray = UiFactory.HudPanel(bar, "UtilityDock");
+            utilityTray.color = new Color(0.18f, 0.14f, 0.11f, 0.78f);
+            float utilityX = rodsWidth + utilityGap - 8f;
+            UiFactory.Place(utilityTray.rectTransform, new Vector2(0f, 0.5f), new Vector2(2 * size + gap + 16f, size + 14f), new Vector2(utilityX, 0f));
+
+            // Тонкий деревянный разделитель между 3 быстрыми слотами и 2 отдельными слотами.
+            Image divider = UiFactory.Panel(bar, "Divider", new Color(0.55f, 0.45f, 0.30f, 0.65f));
+            divider.raycastTarget = false;
+            UiFactory.Place(divider.rectTransform, new Vector2(0f, 0.5f), new Vector2(3f, size - 16f), new Vector2(rodsWidth + utilityGap * 0.5f - 1.5f, 0f));
+
             for (int i = 0; i < SlotCount; i++)
             {
                 Image frame = UiFactory.SlotPanel(bar, "Slot" + (i + 1));
-                UiFactory.Place(frame.rectTransform, new Vector2(0f, 0.5f), new Vector2(size, size), new Vector2(i * (size + gap), 0f));
+                float x = i < RodSlots
+                    ? i * (size + gap)
+                    : rodsWidth + utilityGap + (i - RodSlots) * (size + gap);
+                UiFactory.Place(frame.rectTransform, new Vector2(0f, 0.5f), new Vector2(size, size), new Vector2(x, 0f));
                 frames[i] = frame;
 
                 int index = i;
                 frame.raycastTarget = true;
                 frame.gameObject.AddComponent<Button>().onClick.AddListener(() => Use(index));
 
-                Image icon = UiFactory.Icon(frame.transform, icons[i], new Vector2(60f, 60f));
+                Sprite initial = i == LanternSlot ? lanternSprite : (i == ThermosSlot ? thermosSprite : (i == 0 ? rodSprite : null));
+                Image icon = UiFactory.Icon(frame.transform, initial, new Vector2(60f, 60f));
                 UiFactory.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(60f, 60f), Vector2.zero);
                 icon.raycastTarget = false;
-                if (i < RodSlots)
-                    rodIcons[i] = icon;
+                if (initial == null)
+                    icon.color = new Color(1f, 1f, 1f, 0f);
+                icons[i] = icon;
 
-                if (i < RodSlots && baitSprites != null && i < baitSprites.Length && baitSprites[i] != null)
+                if (i < RodSlots)
                 {
-                    Image bait = UiFactory.Icon(frame.transform, baitSprites[i], new Vector2(34f, 34f));
-                    UiFactory.Place(bait.rectTransform, new Vector2(1f, 1f), new Vector2(34f, 34f), new Vector2(-6f, -6f));
-                    bait.raycastTarget = false;
+                    Image badge = UiFactory.Icon(frame.transform, null, new Vector2(28f, 28f));
+                    UiFactory.Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(28f, 28f), new Vector2(-6f, -6f));
+                    badge.raycastTarget = false;
+                    badge.enabled = false;
+                    baitBadges[i] = badge;
                 }
 
-                Text number = UiFactory.HudLabel(frame.transform, (i + 1).ToString(), 20, TextAnchor.UpperLeft);
-                UiFactory.Place(number.rectTransform, new Vector2(0f, 1f), new Vector2(30f, 26f), new Vector2(9f, -5f));
-                number.raycastTarget = false;
+                Text hint = UiFactory.HudLabel(frame.transform, SlotHints[i], 20, TextAnchor.UpperLeft);
+                UiFactory.Place(hint.rectTransform, new Vector2(0f, 1f), new Vector2(32f, 26f), new Vector2(9f, -5f));
+                hint.raycastTarget = false;
 
                 counts[i] = UiFactory.HudLabel(frame.transform, "", 20, TextAnchor.LowerRight);
-                UiFactory.Place(counts[i].rectTransform, new Vector2(1f, 0f), new Vector2(80f, 26f), new Vector2(-8f, 5f));
+                UiFactory.Place(counts[i].rectTransform, new Vector2(1f, 0f), new Vector2(82f, 26f), new Vector2(-8f, 5f));
                 counts[i].raycastTarget = false;
             }
 
             caption = UiFactory.HudLabel(canvas.transform, "", 26, TextAnchor.MiddleCenter);
-            UiFactory.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(700f, 36f), new Vector2(0f, 16f + size + 6f));
+            UiFactory.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(720f, 36f), new Vector2(0f, 20f + size + 10f));
             caption.color = UiFactory.Theme.Gold;
         }
 
@@ -145,23 +157,23 @@ namespace Omut.UI
             GameManager game = GameManager.Instance;
             GameSession session = GameSession.Instance;
             GameState state = game != null ? game.CurrentState : GameState.Sailing;
-            // Начал забрасывать с фонарём в руке: сам берёт удочку.
-            if (session != null && state == GameState.Fishing && HoldsLantern)
-                Selected = RodIndex(session.Tackle.Current);
 
-            // Во время рыбалки панель прячется: внизу шкалы заброса и натяжения.
+            if (session != null && state == GameState.Fishing && HoldsLantern)
+                SyncSelectionFromSession(session);
+
             bool visible = session != null && state == GameState.Sailing;
             bar.gameObject.SetActive(visible);
             caption.gameObject.SetActive(visible);
             if (!visible)
                 return;
 
-            FollowTackle(session.Tackle);
+            if (!HoldsLantern)
+                SyncSelectionFromSession(session);
 
             if (state == GameState.Sailing && GameWindow.Active == null)
             {
-                for (int i = 0; i < SlotCount; i++)
-                    if (Controls.Pressed(Keys[i]))
+                for (int i = 0; i < RodSlots; i++)
+                    if (Controls.Pressed(RodKeys[i]))
                         Use(i);
 
                 float wheel = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
@@ -172,53 +184,56 @@ namespace Omut.UI
             UpdateView(session);
         }
 
-        // Наживку сменили клавишей Q или она кончилась: удочка в руке показывает то, что на крючке.
-        private void FollowTackle(TackleBox tackle)
+        private void SyncSelectionFromSession(GameSession session)
         {
-            if (Selected < RodSlots && RodBaits[Selected] != tackle.Current)
-                Selected = RodIndex(tackle.Current);
+            if (session.CurrentRod == null)
+                return;
+            int activeSlot = session.QuickSlotOf(session.CurrentRod.id);
+            if (activeSlot >= 0 && Selected != activeSlot)
+                Selected = activeSlot;
         }
-
-        private static int RodIndex(BaitType bait) => Mathf.Max(0, System.Array.IndexOf(RodBaits, bait));
 
         private void Scroll(int step)
         {
             GameSession session = GameSession.Instance;
-            int next = Selected;
-            for (int k = 0; k <= LanternSlot; k++)
-            {
-                next = (next + step + LanternSlot + 1) % (LanternSlot + 1);
-                if (next == LanternSlot || session.Tackle.Has(RodBaits[next]))
-                    break;
-            }
+            if (session == null)
+                return;
 
-            Use(next);
+            var valid = new List<int>(RodSlots + 1);
+            for (int i = 0; i < RodSlots; i++)
+                if (session.RodInQuickSlot(i) != null)
+                    valid.Add(i);
+            valid.Add(LanternSlot);
+
+            int idx = valid.IndexOf(Selected);
+            int nextIdx = idx < 0 ? 0 : (idx + step + valid.Count) % valid.Count;
+            Use(valid[nextIdx]);
         }
 
-        // Нажали цифру или кликнули по ячейке.
         public void Use(int slot)
         {
             GameSession session = GameSession.Instance;
             if (session == null)
                 return;
 
-            if (slot < RodSlots)
+            if (slot >= 0 && slot < RodSlots)
             {
-                if (!session.Tackle.Select(RodBaits[slot]))
+                RodData rod = session.RodInQuickSlot(slot);
+                if (rod == null)
                 {
-                    Notifications.Show("Нет такой наживки. Купи у Тараса в лавке.");
+                    Notifications.Show($"Быстрый слот {slot + 1} пуст. Поставь удочку в сумке (B).");
                     return;
                 }
 
                 Selected = slot;
-                ShowCaption(Name(slot));
+                session.EquipQuickSlot(slot);
+                ShowCaption(rod.displayName);
             }
             else if (slot == LanternSlot)
             {
                 bool wasHolding = HoldsLantern;
                 Selected = LanternSlot;
-                ShowCaption(Name(slot));
-                // Взял фонарь, он и зажёгся. Нажал ещё раз: погасил.
+                ShowCaption("Фонарь");
                 if (Lantern.Instance != null && (wasHolding || !Lantern.Instance.IsOn))
                     Lantern.Instance.Toggle();
             }
@@ -226,23 +241,25 @@ namespace Omut.UI
             {
                 PanicEffects.DrinkTea(session);
             }
-            else if (slot == MapSlot)
-            {
-                var map = FindAnyObjectByType<MapUI>();
-                if (map != null)
-                    map.Toggle();
-            }
         }
 
-        // Фонарь зажгли клавишей F: он в руке. Погасили: снова удочка с текущей наживкой.
         public void TakeInHand(bool lantern)
         {
             GameSession session = GameSession.Instance;
             if (lantern)
+            {
                 Selected = LanternSlot;
-            else if (HoldsLantern && session != null)
-                Selected = RodIndex(session.Tackle.Current);
-            ShowCaption(lantern ? "Фонарь горит" : Name(Selected));
+                ShowCaption("Фонарь горит");
+                return;
+            }
+
+            if (HoldsLantern && session != null)
+            {
+                int slot = session.CurrentRod != null ? session.QuickSlotOf(session.CurrentRod.id) : 0;
+                Selected = slot >= 0 ? slot : 0;
+                RodData rod = session.RodInQuickSlot(Selected) ?? session.CurrentRod;
+                ShowCaption(rod != null ? rod.displayName : "Удочка");
+            }
         }
 
         private void ShowCaption(string text)
@@ -251,36 +268,62 @@ namespace Omut.UI
             captionTimer = 2f;
         }
 
+        private Sprite FindBaitSprite(GameSession session, BaitType bait)
+        {
+            int idx = System.Array.IndexOf(TackleBox.Order, bait);
+            if (baitSprites != null && idx >= 0 && idx < baitSprites.Length && baitSprites[idx] != null)
+                return baitSprites[idx];
+            BaitData data = session.Database != null ? session.Database.FindBait(bait) : null;
+            return data != null ? data.sprite : null;
+        }
+
         private void UpdateView(GameSession session)
         {
             UiSkin skin = UiSkin.Current;
+            bool lanternOn = Lantern.Instance != null && Lantern.Instance.IsOn;
+
             for (int i = 0; i < SlotCount; i++)
             {
-                bool selected = i == Selected;
+                bool activeSlot = i == Selected || (i == LanternSlot && lanternOn);
                 if (skin != null && skin.slot != null)
-                    frames[i].sprite = selected && skin.slotSelected != null ? skin.slotSelected : skin.slot;
-                frames[i].color = selected ? Color.white : new Color(1f, 1f, 1f, 0.85f);
-                frames[i].rectTransform.localScale = Vector3.one * (selected ? 1.08f : 1f);
+                    frames[i].sprite = activeSlot && skin.slotSelected != null ? skin.slotSelected : skin.slot;
+                frames[i].color = activeSlot ? Color.white : (i >= RodSlots ? new Color(1f, 0.96f, 0.88f, 0.92f) : new Color(1f, 1f, 1f, 0.85f));
+                frames[i].rectTransform.localScale = Vector3.one * (i == Selected ? 1.08f : 1f);
             }
 
-            Sprite rod = RodSprite;
+            Sprite currentBaitIcon = FindBaitSprite(session, session.Tackle.Current);
             for (int i = 0; i < RodSlots; i++)
             {
-                if (rodIcons[i] != null && rodIcons[i].sprite != rod)
-                {
-                    rodIcons[i].sprite = rod;
-                    rodIcons[i].color = Color.white;
-                }
+                RodData rod = session.RodInQuickSlot(i);
+                icons[i].sprite = rod != null ? (rod.sprite != null ? rod.sprite : rodSprite) : null;
+                icons[i].color = icons[i].sprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
 
-                BaitType bait = RodBaits[i];
-                counts[i].text = TackleBox.IsInfinite(bait) ? "" : session.Tackle.Count(bait).ToString();
-                counts[i].color = session.Tackle.Has(bait) ? Color.white : UiFactory.Theme.Bad;
+                bool isEquipped = !HoldsLantern && i == Selected && rod != null;
+                baitBadges[i].enabled = isEquipped && currentBaitIcon != null;
+                baitBadges[i].sprite = currentBaitIcon;
+
+                if (rod == null)
+                {
+                    counts[i].text = "";
+                }
+                else if (rod.twinBobbers)
+                {
+                    counts[i].text = "x2";
+                    counts[i].color = UiFactory.Theme.Gold;
+                }
+                else
+                {
+                    counts[i].text = "";
+                }
             }
 
+            icons[LanternSlot].sprite = lanternSprite;
             counts[LanternSlot].text = Mathf.RoundToInt(session.Kerosene) + "%";
+            counts[LanternSlot].color = session.Kerosene > 15f ? Color.white : UiFactory.Theme.Bad;
+
+            icons[ThermosSlot].sprite = thermosSprite;
             counts[ThermosSlot].text = session.Thermos.ToString();
             counts[ThermosSlot].color = session.Thermos > 0 ? Color.white : UiFactory.Theme.Bad;
-            counts[MapSlot].text = "";
 
             captionTimer -= Time.deltaTime;
             caption.color = new Color(caption.color.r, caption.color.g, caption.color.b, Mathf.Clamp01(captionTimer));

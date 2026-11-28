@@ -29,6 +29,8 @@ namespace Omut.Player
 
         public BoatData Data => data;
         public Vector2 Velocity => motor != null ? motor.Velocity : Vector2.zero;
+        public bool FacingUp { get; private set; }
+        public Vector2 LanternLocalPosition { get; private set; }
 
         private void Awake()
         {
@@ -45,6 +47,7 @@ namespace Omut.Player
 
             motor = new BoatMotor(data);
             moveAction = CreateMoveAction();
+            LanternLocalPosition = MirrorIfFlipped(data.lanternPosRight, sprite != null && sprite.flipX);
         }
 
         private void OnEnable()
@@ -69,6 +72,8 @@ namespace Omut.Player
             motor = new BoatMotor(data);
             if (sprite != null && data.sprite != null)
                 sprite.sprite = data.sprite;
+            FacingUp = false;
+            LanternLocalPosition = MirrorIfFlipped(data.lanternPosRight, sprite != null && sprite.flipX);
         }
 
         private void OnDestroy()
@@ -118,15 +123,64 @@ namespace Omut.Player
             return delayedInput;
         }
 
-        // Лодка нарисована носом вправо. Плывём влево: отражаем картинку.
+        // Выбор спрайта и отражения по 8 направлениям движения (вверх, вниз, диагонали, бок).
         private void TurnSprite(Vector2 velocity)
         {
-            if (sprite == null)
+            if (sprite == null || data == null || velocity.sqrMagnitude < 0.01f)
                 return;
 
-            if (velocity.x < -0.05f) sprite.flipX = true;
-            else if (velocity.x > 0.05f) sprite.flipX = false;
+            Vector2 dir = velocity.normalized;
+            const float diag = 0.38268f; // sin(22.5°)
+
+            bool up = dir.y > diag;
+            bool down = dir.y < -diag;
+            bool horizontal = Mathf.Abs(dir.x) > diag;
+
+            FacingUp = up;
+
+            Sprite chosen = data.sprite;
+            bool flip = sprite.flipX;
+            Vector2 lanternPos;
+
+            if (up && !horizontal)
+            {
+                if (data.spriteUp != null) chosen = data.spriteUp;
+                flip = false;
+                lanternPos = data.lanternPosUp;
+            }
+            else if (down && !horizontal)
+            {
+                if (data.spriteDown != null) chosen = data.spriteDown;
+                flip = false;
+                lanternPos = data.lanternPosDown;
+            }
+            else if (up && horizontal)
+            {
+                if (data.spriteUpRight != null) chosen = data.spriteUpRight;
+                flip = dir.x < 0f;
+                lanternPos = MirrorIfFlipped(data.lanternPosUpRight, flip);
+            }
+            else if (down && horizontal)
+            {
+                if (data.spriteDownRight != null) chosen = data.spriteDownRight;
+                flip = dir.x < 0f;
+                lanternPos = MirrorIfFlipped(data.lanternPosDownRight, flip);
+            }
+            else
+            {
+                chosen = data.sprite;
+                if (dir.x < -0.05f) flip = true;
+                else if (dir.x > 0.05f) flip = false;
+                lanternPos = MirrorIfFlipped(data.lanternPosRight, flip);
+            }
+
+            if (chosen != null)
+                sprite.sprite = chosen;
+            sprite.flipX = flip;
+            LanternLocalPosition = lanternPos;
         }
+
+        private static Vector2 MirrorIfFlipped(Vector2 pos, bool flip) => flip ? new Vector2(-pos.x, pos.y) : pos;
 
         // Клавиши задаём прямо в коде, отдельный файл .inputactions не нужен.
         private static InputAction CreateMoveAction()

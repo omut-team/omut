@@ -28,5 +28,14 @@ namespace Omut.Fishing
         [Tooltip("Кто чаще клюёт на эту удочку (id рыбы) и с какой вероятностью")]
         public string favoriteFish = "";
         [Range(0f, 1f)] public float favoriteChance;
+
+        [Header("Ограничения и особенности")]
+        [Tooltip("В каких районах озера работает эта удочка")]
+        public Omut.World.ZoneMask allowedZones = Omut.World.ZoneMask.All;
+
+        [Tooltip("Забрасывает сразу два поплавка и даёт два улова за раз")]
+        public bool twinBobbers;
+
+        public bool FitsZone(Omut.World.ZoneId zone) => (allowedZones & Omut.World.Zone.ToMask(zone)) != 0;
     }
 }

@@ -26,3 +26,24 @@ MonoBehaviour:
   markQuest: {fileID: 21300000, guid: 6f73728302b7edd4692216b5e7198ab2, type: 3}
   markTurnIn: {fileID: 21300000, guid: 8687b6a841a16da44ada2bf1425a7e26, type: 3}
   arrow: {fileID: 21300000, guid: ee2c911a159c33642bd87a83f19ec62a, type: 3}
+  mapBoat: {fileID: 21300000, guid: 4de2a0e89d5c1504d888130f14bd7832, type: 3}
+  mapHero: {fileID: 21300000, guid: 38a50b09ae9debc42b2a7216e38b0825, type: 3}
+  mapLighthouse: {fileID: 21300000, guid: 394855d40a4db4d4c894fb9125de40b3, type: 3}
+  mapStation: {fileID: 21300000, guid: 91f171cb9ffd7434a9767ae619d254bb, type: 3}
+  mapFrame: {fileID: 21300000, guid: 8dc1dda8d52211548b2faf141d2f2a96, type: 3}
+  compassRose: {fileID: 21300000, guid: badf6dddff209c4409e244aa3a2edff7, type: 3}
+  agedMap: {fileID: 21300000, guid: dc8a256113ecaf74aac0b1b5d6a0993c, type: 3}
+  fishFrame: {fileID: 21300000, guid: 4739834e8175fc6408ab99af792a990e, type: 3}
+  fishWater: {fileID: 21300000, guid: a3a5438cf9a62fd4889bbb90519b99ac, type: 3}
+  fishZone: {fileID: 21300000, guid: 365edc1a8b84b1d43b33770f71dd8dcd, type: 3}
+  fishDanger: {fileID: 21300000, guid: 0fd56c37b7a70a6409d7e04440220c01, type: 3}
+  fishBobber: {fileID: 21300000, guid: 59e6361b4e66ceb4595d4f8a3969e9eb, type: 3}
+  fishTarget: {fileID: 21300000, guid: 2307228d27adb1d4c9e3b6a93e766d2c, type: 3}
+  fishProgress: {fileID: 21300000, guid: 0f8f5bb6c449bcb43852351bf2765a22, type: 3}
+  fishReelIcon: {fileID: 21300000, guid: a30cacf1aebb8fc4da29bd15550ebb21, type: 3}
+  castFrame: {fileID: 21300000, guid: 86a75fda44f284e4097e9210afc834cd, type: 3}
+  castFill: {fileID: 21300000, guid: 0735cae5c2e76944ca6571645c7f291b, type: 3}
+  biteBanner: {fileID: 21300000, guid: 04cf22413c846d0499c4ee32548a9996, type: 3}
+  castAim: {fileID: 21300000, guid: 56d3a2ccbcf13b24eacb131e87748f50, type: 3}
+  sackBack: {fileID: 21300000, guid: d1e2b6c8dd70b8a42a867b74f43b4c30, type: 3}
+  sackSide: {fileID: 21300000, guid: 93478038671797c48bc66cb9d6531f2b, type: 3}

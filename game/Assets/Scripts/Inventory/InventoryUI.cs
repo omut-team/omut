@@ -37,6 +37,17 @@ namespace Omut.Inventory
         protected override Key ToggleKey => Controls.Hold;
         protected override Key ToggleKeyAlt => Controls.HoldAlt;
 
+        protected override bool CanOpen()
+        {
+            if (Omut.Player.PlayerWalker.OnFoot)
+            {
+                Notifications.Show("Трюм можно открыть только в лодке.");
+                return false;
+            }
+
+            return true;
+        }
+
         protected override RectTransform Build(Transform canvas)
         {
             RectTransform paper = UiFactory.Window(canvas, "Hold", new Vector2(1400f, 860f), "Трюм", out _);

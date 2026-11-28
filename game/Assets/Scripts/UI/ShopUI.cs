@@ -18,6 +18,7 @@ namespace Omut.UI
         private RectTransform sellList;
         private RectTransform buyList;
         private Text sellTotal;
+        private Button sellAllButton;
 
         protected override GameState WindowState => GameState.Shop;
 
@@ -49,10 +50,10 @@ namespace Omut.UI
             grid.constraintCount = 2;
 
             sellTotal = UiFactory.Label(paper, "", 26, TextAnchor.UpperLeft, UiFactory.Theme.InkLight);
-            UiFactory.Place(sellTotal.rectTransform, new Vector2(0f, 0f), new Vector2(680f, 40f), new Vector2(50f, 110f));
+            UiFactory.Place(sellTotal.rectTransform, new Vector2(0f, 0f), new Vector2(680f, 46f), new Vector2(50f, 110f));
 
-            Button sellAll = UiFactory.Button(paper, "Продать всё", SellAll, new Vector2(330f, 64f));
-            UiFactory.Place((RectTransform)sellAll.transform, new Vector2(0f, 0f), new Vector2(330f, 64f), new Vector2(50f, 30f));
+            sellAllButton = UiFactory.Button(paper, "Продать всё", SellAll, new Vector2(330f, 64f));
+            UiFactory.Place((RectTransform)sellAllButton.transform, new Vector2(0f, 0f), new Vector2(330f, 64f), new Vector2(50f, 30f));
 
             // Правая колонка: купить.
             Text buyTitle = UiFactory.Label(paper, "Купить", 32, TextAnchor.UpperLeft, UiFactory.Theme.Ink);
@@ -62,7 +63,9 @@ namespace Omut.UI
             UiFactory.Place(buyArea, new Vector2(1f, 1f), new Vector2(680f, 600f), new Vector2(-50f, -140f));
             buyList = UiFactory.ScrollArea(buyArea);
             VerticalLayoutGroup column = UiFactory.Column(buyList, 10f, TextAnchor.UpperLeft);
+            column.childControlWidth = true;
             column.childControlHeight = true;
+            column.childForceExpandWidth = true;
 
             Button close = UiFactory.Button(paper, "Уйти (Esc)", Close, new Vector2(300f, 64f));
             UiFactory.Place((RectTransform)close.transform, new Vector2(1f, 0f), new Vector2(300f, 64f), new Vector2(-50f, 30f));
@@ -86,6 +89,7 @@ namespace Omut.UI
             money.text = $"Монеты: {session.Wallet.Money}";
 
             Clear(sellList);
+            bool hasSack = session.CarryingCatchSack;
             int total = 0;
             foreach (GridItem item in session.Hold.Items)
             {
@@ -95,11 +99,29 @@ namespace Omut.UI
                 GridItem captured = item;
                 total += item.catchInfo.price;
                 string night = item.catchInfo.caughtAtNight ? "★ " : "";
-                UiFactory.Button(sellList, $"{night}{item.catchInfo.Title}: {item.catchInfo.price} мон.",
+                Button itemBtn = UiFactory.Button(sellList, $"{night}{item.catchInfo.Title}: {item.catchInfo.price} мон.",
                     () => Sell(captured), new Vector2(330f, 60f), 22);
+                itemBtn.interactable = hasSack;
             }
 
-            sellTotal.text = total > 0 ? $"За весь улов Тарас даст {total} мон." : "Продавать нечего. Металлолом носи Михалычу.";
+            if (!hasSack && total > 0)
+            {
+                sellTotal.text = $"Улов на {total} мон. Чтобы продать, возьми мешок с лодки (R у лодки).";
+                sellTotal.color = UiFactory.Theme.Bad;
+            }
+            else if (!hasSack)
+            {
+                sellTotal.text = "Чтобы продавать рыбу, возьми мешок с лодки (R у лодки).";
+                sellTotal.color = UiFactory.Theme.InkLight;
+            }
+            else
+            {
+                sellTotal.text = total > 0 ? $"За весь улов Тарас даст {total} мон." : "Продавать нечего. Металлолом носи Михалычу.";
+                sellTotal.color = UiFactory.Theme.InkLight;
+            }
+
+            if (sellAllButton != null)
+                sellAllButton.interactable = hasSack && total > 0;
 
             Clear(buyList);
             if (merchant != null)
@@ -107,6 +129,7 @@ namespace Omut.UI
                 foreach (ShopGood good in merchant.Catalog())
                     AddGood(good);
             }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(buyList);
         }
 
         private static bool CanSell(GridItem item) => item.catchInfo.fish != null && item.catchInfo.fishId != "scrap";
@@ -114,21 +137,39 @@ namespace Omut.UI
         private void AddGood(ShopGood good)
         {
             Image row = UiFactory.Panel(buyList, good.Title, new Color(1f, 1f, 1f, 0.35f));
-            row.rectTransform.sizeDelta = new Vector2(680f, 84f);
-            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 84f;
+            var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.padding = new RectOffset(10, 10, 10, 10);
+            rowLayout.spacing = 12f;
+            rowLayout.childAlignment = TextAnchor.MiddleLeft;
+            rowLayout.childControlWidth = true;
+            rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = false;
+            rowLayout.childForceExpandHeight = false;
+            row.gameObject.AddComponent<LayoutElement>().minHeight = 84f;
 
             Image icon = UiFactory.Icon(row.transform, good.Icon, new Vector2(64f, 64f));
-            UiFactory.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(64f, 64f), new Vector2(10f, 0f));
+            var iconLayout = icon.gameObject.AddComponent<LayoutElement>();
+            iconLayout.minWidth = 64f;
+            iconLayout.minHeight = 64f;
+            iconLayout.preferredWidth = 64f;
+            iconLayout.preferredHeight = 64f;
 
-            Text label = UiFactory.Label(row.transform, $"<b>{good.Title}</b>  {good.Price} мон.\n<size=20>{good.Description} {good.Owned()}</size>",
+            string owned = good.Owned();
+            string desc = string.IsNullOrEmpty(owned) ? good.Description : $"{good.Description} {owned}";
+            Text label = UiFactory.Label(row.transform, $"<b>{good.Title}</b>  {good.Price} мон.\n<size=20>{desc}</size>",
                 24, TextAnchor.MiddleLeft, UiFactory.Theme.Ink);
             label.supportRichText = true;
-            UiFactory.Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(440f, 80f), new Vector2(84f, 0f));
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            var labelLayout = label.gameObject.AddComponent<LayoutElement>();
+            labelLayout.minWidth = 200f;
+            labelLayout.flexibleWidth = 1f;
 
             string reason = good.CannotBuyReason();
             bool affordable = GameSession.Instance.Wallet.CanAfford(good.Price);
             Button buy = UiFactory.Button(row.transform, "Купить", () => Buy(good), new Vector2(130f, 56f), 24);
-            UiFactory.Place((RectTransform)buy.transform, new Vector2(1f, 0.5f), new Vector2(130f, 56f), new Vector2(-10f, 0f));
+            var buyLayout = buy.GetComponent<LayoutElement>();
+            buyLayout.minWidth = 130f;
+            buyLayout.minHeight = 56f;
             buy.interactable = reason == null && affordable;
             // Почему нельзя купить: прямо на кнопке, чтобы не гадать.
             if (reason != null) UiFactory.SetButtonText(buy, "Хватит");
@@ -160,6 +201,12 @@ namespace Omut.UI
         private void Sell(GridItem item)
         {
             GameSession session = GameSession.Instance;
+            if (!session.CarryingCatchSack)
+            {
+                Notifications.Show("Возьми мешок с уловом с лодки (нажми R у лодки), чтобы продать улов.");
+                return;
+            }
+
             session.Hold.Remove(item);
             session.Wallet.Earn(item.catchInfo.price);
             GameEvents.RaiseFishSold(item.catchInfo);
@@ -171,6 +218,12 @@ namespace Omut.UI
         private void SellAll()
         {
             GameSession session = GameSession.Instance;
+            if (!session.CarryingCatchSack)
+            {
+                Notifications.Show("Возьми мешок с уловом с лодки (нажми R у лодки), чтобы продать улов.");
+                return;
+            }
+
             var sold = new List<GridItem>(session.Hold.Items).FindAll(CanSell);
             if (sold.Count == 0)
                 return;

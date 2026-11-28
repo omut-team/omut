@@ -46,6 +46,19 @@ namespace Omut.Core
         public static bool LeftMouseHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
         public static bool RightMouseHeld => Mouse.current != null && Mouse.current.rightButton.isPressed;
 
+        public static bool ArrowLeftHeld => Held(Key.LeftArrow);
+        public static bool ArrowRightHeld => Held(Key.RightArrow);
+        public static bool ArrowUpHeld => Held(Key.UpArrow);
+        public static bool ArrowDownHeld => Held(Key.DownArrow);
+
+        // Управление поплавком при вываживании: мышь (ЛКМ/ПКМ) или стрелки (→/↑ и ←/↓).
+        public static bool FishingPullHeld => LeftMouseHeld || ArrowRightHeld || ArrowUpHeld;
+        public static bool FishingSlackHeld => RightMouseHeld || ArrowLeftHeld || ArrowDownHeld;
+
+        public static Vector2 ArrowDirection => new Vector2(
+            (ArrowRightHeld ? 1f : 0f) - (ArrowLeftHeld ? 1f : 0f),
+            (ArrowUpHeld ? 1f : 0f) - (ArrowDownHeld ? 1f : 0f));
+
         public static Vector2 MouseScreenPosition => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 
         // Esc нажат и ещё никем не обработан в этом кадре.
@@ -57,13 +70,13 @@ namespace Omut.Core
         public const string Help =
             "WASD / стрелки: плыть или идти\n" +
             "E: причалить, сойти на берег, сесть в лодку, поговорить\n" +
-            "Space (зажать и отпустить): заброс. Space при поклёвке: подсечка\n" +
-            "ЛКМ: тянуть леску, ПКМ: стравить\n" +
-            "1-9 или колесо мыши: 1-6 удочка с наживкой, 7 фонарь, 8 чай, 9 карта\n" +
-            "Q: сменить наживку\n" +
-            "F: фонарь, C: чай из термоса\n" +
-            "Tab или I: трюм с рыбой (перетаскивать мышью, R: повернуть)\n" +
-            "B: сумка со всеми вещами\n" +
+            "R у лодки на берегу: взять или вернуть мешок с уловом\n" +
+            "Space (зажать и отпустить): заброс (цель: мышь или стрелки). Space при поклёвке: подсечка\n" +
+            "ЛКМ или стрелки (→ / ↑): тянуть поплавок, ПКМ или стрелки (← / ↓): стравить\n" +
+            "1–3 или колесо мыши: 3 быстрых слота удочек\n" +
+            "Q: сменить наживку, F: фонарь, C: чай из термоса\n" +
+            "Tab или I: трюм в лодке (перетаскивать мышью, R: повернуть)\n" +
+            "B: сумка (переложить удочки в быстрые слоты 1–3)\n" +
             "J: журнал и дневник, M: карта, L: задания\n" +
             "Esc: пауза или закрыть окно";
     }

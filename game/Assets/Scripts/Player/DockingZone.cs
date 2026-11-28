@@ -80,9 +80,21 @@ namespace Omut.Player
             }
             else if (CanBoard(walker.transform.position))
             {
-                Hud.SetPrompt("E: сесть в лодку", 20);
+                bool carrying = GameSession.Instance != null && GameSession.Instance.CarryingCatchSack;
+                Hud.SetPrompt(carrying
+                    ? "Нажмите E чтобы сесть в лодку\nНажмите R чтобы положить мешок для улова"
+                    : "Нажмите E чтобы сесть в лодку\nНажмите R чтобы взять мешок с уловом", 20);
+
+                if (Controls.Pressed(Controls.Rotate))
+                    GameSession.Instance?.ToggleCatchSack();
+
                 if (Controls.Pressed(Controls.Interact))
-                    Board();
+                {
+                    if (carrying)
+                        Notifications.Show("Сначала положи мешок для улова обратно на лодку (R).", UiFactory.Theme.Gold);
+                    else
+                        Board();
+                }
             }
         }
 
@@ -94,6 +106,7 @@ namespace Omut.Player
             boat.transform.position = transform.position;
 
             PlayerWalker.OnFoot = true;
+            GameSession.Instance?.SetCarryingCatchSack(false);
             walker.Show(walkPoint.position);
             cameraFollow.Target = walker.transform;
             GameEvents.RaiseDockChanged(true);
@@ -103,6 +116,7 @@ namespace Omut.Player
         public void Board()
         {
             PlayerWalker.OnFoot = false;
+            GameSession.Instance?.SetCarryingCatchSack(false);
             walker.Hide();
             boat.transform.position = transform.position;
             cameraFollow.Target = boat.transform;
@@ -151,6 +165,7 @@ namespace Omut.Player
             boat.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
             boat.transform.position = transform.position;
             PlayerWalker.OnFoot = true;
+            GameSession.Instance?.SetCarryingCatchSack(false);
             walker.Show(walkPoint.position);
             cameraFollow.Target = walker.transform;
             cameraFollow.SnapToTarget();

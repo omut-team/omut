@@ -22,7 +22,9 @@ namespace Omut.EditorTools
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.filterMode = file.StartsWith("fx_") ? FilterMode.Bilinear : FilterMode.Point;
+            importer.filterMode = (file.StartsWith("fx_") || file == "ui_compass_rose" || file == "ui_world_map_aged" || file == "ui_map_frame")
+                ? FilterMode.Bilinear
+                : FilterMode.Point;
 
             // Удочки Лизы нарисованы 64x64: одна клетка, как остальные предметы.
             if (file.StartsWith("item_rod_"))
@@ -45,13 +47,28 @@ namespace Omut.EditorTools
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
             }
 
+            // HD-тайлы карты (10032x5646 -> 8x4): без сжатия, родное разрешение 100.32 px/unit.
+            if (file.StartsWith("world_map_tile_"))
+            {
+                importer.spritePixelsPerUnit = 100.32f;
+                importer.maxTextureSize = 2048;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.alphaIsTransparency = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+            }
+
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            if (file.StartsWith("tile_"))
+            if (file.StartsWith("tile_") || file == "ui_fish_water")
             {
-                // Тайлы растягиваются плиткой (Draw Mode: Tiled), для этого нужен Full Rect и Repeat.
+                // Тайлы и вода в мини-игре растягиваются / прокручиваются: нужен Full Rect и Repeat.
                 settings.spriteMeshType = SpriteMeshType.FullRect;
                 settings.wrapMode = TextureWrapMode.Repeat;
+            }
+            else if (file.StartsWith("world_map_tile_"))
+            {
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                settings.wrapMode = TextureWrapMode.Clamp;
             }
             else
             {
@@ -72,20 +89,23 @@ namespace Omut.EditorTools
         }
 
         public static readonly string[] SmoothIcons =
-            { "item_coin", "item_diary_page", "item_lantern", "item_map", "item_scrap", "item_thermos" };
+            { "item_coin", "item_diary_page", "item_kerosene", "item_lantern", "item_map", "item_scrap", "item_thermos" };
 
         // Края для растяжения (9-slice) картинок интерфейса: слева, снизу, справа, сверху (в пикселях).
         public static readonly System.Collections.Generic.Dictionary<string, Vector4> Borders =
             new System.Collections.Generic.Dictionary<string, Vector4>
             {
-                { "ui_panel", new Vector4(28, 28, 28, 28) },
+                { "ui_panel", new Vector4(22, 22, 22, 22) },
                 { "ui_button_plank", new Vector4(110, 22, 110, 22) },
-                { "ui_button_wood", new Vector4(14, 12, 14, 12) },
-                { "ui_slot", new Vector4(10, 10, 10, 10) },
+                { "ui_button_wood", new Vector4(10, 10, 10, 10) },
+                { "ui_slot", new Vector4(8, 8, 8, 8) },
                 { "ui_slot_selected", new Vector4(8, 8, 8, 8) },
-                { "ui_hud", new Vector4(12, 12, 12, 12) },
-                { "ui_bar", new Vector4(8, 8, 8, 8) },
-                { "ui_tag", new Vector4(12, 10, 12, 10) },
+                { "ui_hud", new Vector4(8, 8, 8, 8) },
+                { "ui_bar", new Vector4(6, 6, 6, 6) },
+                { "ui_tag", new Vector4(6, 6, 6, 6) },
+                { "ui_fish_zone", new Vector4(6, 3, 6, 3) },
+                { "ui_fish_danger", new Vector4(4, 2, 2, 2) },
+                { "ui_fish_progress", new Vector4(3, 2, 3, 2) },
             };
 
         // Проставить края уже импортированным картинкам (вызывает сборщик сцены).
@@ -104,12 +124,28 @@ namespace Omut.EditorTools
                     importer.SaveAndReimport();
                 }
             }
+
+            // Вода для мини-игры должна повторяться без швов при скролле RawImage.
+            foreach (string guid in AssetDatabase.FindAssets("ui_fish_water t:Texture2D", new[] { "Assets/Art" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(path) != "ui_fish_water" || !(AssetImporter.GetAtPath(path) is TextureImporter importer))
+                    continue;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                if (settings.wrapMode == TextureWrapMode.Repeat && settings.spriteMeshType == SpriteMeshType.FullRect)
+                    continue;
+                settings.wrapMode = TextureWrapMode.Repeat;
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
         }
 
         // Объекты, которые "стоят" на земле или воде: опора внизу (вид 45°).
         public static bool StandsOnGround(string file)
         {
-            if (file.EndsWith("_portrait"))
+            if (file.EndsWith("_portrait") || file.StartsWith("hero_sack_"))
                 return false;
             return file.StartsWith("obj_") && file != "obj_bobber" || file.StartsWith("boat_")
                    || file.StartsWith("npc_") || file.StartsWith("hero_") || file == "env_reed";
@@ -122,16 +158,62 @@ namespace Omut.EditorTools
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string file = System.IO.Path.GetFileNameWithoutExtension(path);
-                if (!StandsOnGround(file) || !(AssetImporter.GetAtPath(path) is TextureImporter importer))
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
                     continue;
 
                 var settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);
-                if (settings.spriteAlignment == (int)SpriteAlignment.BottomCenter)
+
+                if (file.StartsWith("hero_sack_"))
+                {
+                    if (settings.spriteAlignment == (int)SpriteAlignment.Center)
+                        continue;
+                    settings.spriteAlignment = (int)SpriteAlignment.Center;
+                    settings.spritePivot = new Vector2(0.5f, 0.5f);
+                }
+                else if (StandsOnGround(file))
+                {
+                    if (settings.spriteAlignment == (int)SpriteAlignment.BottomCenter)
+                        continue;
+                    settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+                    settings.spritePivot = new Vector2(0.5f, 0f);
+                }
+                else
+                {
+                    continue;
+                }
+
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+        }
+
+        // Гарантировать настройки без сжатия и FullRect/Clamp для HD-тайлов карты.
+        public static void FixMapTiles()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("world_map_tile_ t:Texture2D", new[] { "Assets/Art/Map" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
                     continue;
 
-                settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
-                settings.spritePivot = new Vector2(0.5f, 0f);
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                bool changed = !Mathf.Approximately(importer.spritePixelsPerUnit, 100.32f)
+                               || importer.textureCompression != TextureImporterCompression.Uncompressed
+                               || importer.filterMode != FilterMode.Bilinear
+                               || settings.spriteMeshType != SpriteMeshType.FullRect
+                               || settings.wrapMode != TextureWrapMode.Clamp;
+                if (!changed)
+                    continue;
+
+                importer.spritePixelsPerUnit = 100.32f;
+                importer.maxTextureSize = 2048;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.alphaIsTransparency = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                settings.wrapMode = TextureWrapMode.Clamp;
                 importer.SetTextureSettings(settings);
                 importer.SaveAndReimport();
             }

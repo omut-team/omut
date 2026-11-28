@@ -39,6 +39,10 @@ namespace Omut.Core
         // Сколько рыбы поймано за игру (для рекордов).
         public int TotalCaught { get; private set; }
 
+        // Мешок с уловом: игрок снимает его с лодки на берегу (R), несёт к Тарасу и возвращает на лодку.
+        public bool CarryingCatchSack { get; private set; }
+        public static event System.Action<bool> CatchSackChanged;
+
         private void Awake()
         {
             Instance = this;
@@ -154,7 +158,29 @@ namespace Omut.Core
             Panic.Reset();
             ResetDiary();
             ResetRods();
+            SetCarryingCatchSack(false);
             BoatChanged?.Invoke(CurrentBoat);
+        }
+
+        public void SetCarryingCatchSack(bool carrying)
+        {
+            if (CarryingCatchSack == carrying)
+                return;
+            CarryingCatchSack = carrying;
+            CatchSackChanged?.Invoke(carrying);
+        }
+
+        public void ToggleCatchSack()
+        {
+            bool next = !CarryingCatchSack;
+            SetCarryingCatchSack(next);
+            if (next)
+                Notifications.Show(Hold.Items.Count > 0
+                    ? "Взял мешок с уловом. Отнеси улов Тарасу и не забудь вернуть мешок на лодку."
+                    : "Взял пустой мешок для улова. Не забудь вернуть его на лодку (R).");
+            else
+                Notifications.Show("Мешок для улова снова на лодке.");
+            GameEvents.RaisePlaySound("hold_open");
         }
 
         // Пересесть на другую лодку: другой размер трюма. Что не влезло, остаётся на берегу (продаётся Тарасу автоматически).

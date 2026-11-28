@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 5f1e510ef4c01614daaf8337db768e39
+guid: 0735cae5c2e76944ca6571645c7f291b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2750928865658488927
-    second: item_kerosene_0
+      213: 7830185561955855229
+    second: ui_cast_fill_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: item_kerosene_0
+      name: ui_cast_fill_0
       rect:
         serializedVersion: 2
-        x: 7
-        y: 2
-        width: 19
-        height: 28
+        x: 0
+        y: 0
+        width: 128
+        height: 10
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1a7be0095ccb2d9d0800000000000000
-      internalID: -2750928865658488927
+      spriteID: d7b65c158486aac60800000000000000
+      internalID: 7830185561955855229
       vertices: []
       indices: 
       edges: []

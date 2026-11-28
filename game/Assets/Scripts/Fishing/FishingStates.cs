@@ -35,13 +35,21 @@ namespace Omut.Fishing
         public override void Enter()
         {
             c.HideTackle();
+            (c.Waiting as WaitingState)?.ClearSavedWait();
             enteredFrame = Time.frameCount; // тот же Space, которым закончили, не должен начать новый заброс
         }
 
         public override void Tick(float dt)
         {
             if (Time.frameCount != enteredFrame && Controls.Pressed(Controls.Cast) && c.CanStartFishing())
+            {
+                if (FishingController.CurrentRod() == null)
+                {
+                    Notifications.Show("В быстрых слотах нет удочки! Положи удочку в слот 1–3 в сумке (B).");
+                    return;
+                }
                 c.SetState(c.Charging);
+            }
         }
     }
 
@@ -74,9 +82,11 @@ namespace Omut.Fishing
     // Поплавок летит по дуге к цели.
     public class FlyingState : FishingState
     {
-        private const float Duration = 0.6f;
+        private const float Duration = 0.42f;
         private Vector2 from;
         private Vector2 to;
+        private Vector2 to2;
+        private bool twin;
         private float t;
 
         public FlyingState(FishingController c) : base(c) { }
@@ -86,22 +96,36 @@ namespace Omut.Fishing
         {
             from = c.RodTip;
             to = c.ComputeTarget(c.CastPower);
+            twin = c.HasTwinBobbers;
+            to2 = twin ? c.TwinSecondaryTarget(from, to) : to;
             t = 0f;
             c.ShowBobber(from);
+            if (twin)
+                c.ShowTwinBobber(from);
             c.Sfx("cast");
         }
 
         public override void Tick(float dt)
         {
             t += dt / Duration;
-            Vector2 p = Vector2.Lerp(from, to, t);
-            p.y += Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) * 1.2f; // дуга
+            float clamped = Mathf.Clamp01(t);
+            Vector2 p = Vector2.Lerp(from, to, clamped);
+            p.y += Mathf.Sin(clamped * Mathf.PI) * 1.2f; // дуга
             c.MoveBobber(p);
+
+            if (twin)
+            {
+                Vector2 p2 = Vector2.Lerp(from, to2, clamped);
+                p2.y += Mathf.Sin(clamped * Mathf.PI) * 1.35f;
+                c.MoveTwinBobber(p2);
+            }
 
             if (t < 1f)
                 return;
 
             c.MoveBobber(to);
+            if (twin)
+                c.MoveTwinBobber(to2);
             if (!c.IsWater(to))
             {
                 Notifications.Show("Поплавок упал на берег. Забрось ещё раз.");
@@ -110,6 +134,7 @@ namespace Omut.Fishing
             }
 
             c.Sfx("splash");
+            c.SetSecondaryLandPoint(to2);
             c.Landed(to);
             c.SetState(c.Waiting);
         }
@@ -120,15 +145,29 @@ namespace Omut.Fishing
     {
         private float timer;
         private float noBiteTimer;
+        private float resumeTimer;
 
         public WaitingState(FishingController c) : base(c) { }
         public override string Name => "ждём";
 
         public override void Enter()
         {
-            timer = c.NextBiteDelay();
+            // Если вернулись после ложной поклёвки от паники, не сбрасываем оставшееся ожидание настоящей рыбы.
+            if (resumeTimer > 0f)
+            {
+                timer = resumeTimer;
+                resumeTimer = 0f;
+            }
+            else
+            {
+                timer = c.NextBiteDelay();
+            }
             noBiteTimer = 0f;
         }
+
+        public void SaveRemainingWait() => resumeTimer = Mathf.Max(0.25f, timer);
+
+        public void ClearSavedWait() => resumeTimer = 0f;
 
         public override void Tick(float dt)
         {
@@ -136,6 +175,7 @@ namespace Omut.Fishing
 
             if (Controls.Pressed(Controls.Cast))
             {
+                ClearSavedWait();
                 c.StopFishing();
                 return;
             }
@@ -143,21 +183,25 @@ namespace Omut.Fishing
             if (c.HookedFish == null)
             {
                 noBiteTimer += dt;
-                if (noBiteTimer > 12f)
+                if (noBiteTimer > 3f)
                 {
                     noBiteTimer = -999f;
                     Notifications.Show(c.NoBiteHint());
                 }
-
-                // Ложная поклёвка от страха (паника 50+).
-                if (c.FakeBiteNow(dt))
-                    c.SetState(c.Bite);
                 return;
             }
 
             timer -= dt;
-            if (timer <= 0f || c.FakeBiteNow(dt))
+            if (timer <= 0f)
+            {
+                ClearSavedWait();
                 c.SetState(c.Bite);
+            }
+            else if (c.FakeBiteNow(dt))
+            {
+                SaveRemainingWait();
+                c.SetState(c.Bite);
+            }
         }
     }
 
@@ -173,18 +217,24 @@ namespace Omut.Fishing
         public override void Enter()
         {
             timer = c.BiteWindow;
+            c.BiteTimerRemaining = timer;
             fake = c.HookedFish == null || c.FakeBitePending;
             c.FakeBitePending = false;
             c.IsBiting = true;
             c.Sfx("bite");
         }
 
-        public override void Exit() => c.IsBiting = false;
+        public override void Exit()
+        {
+            c.IsBiting = false;
+            c.BiteTimerRemaining = 0f;
+        }
 
         public override void Tick(float dt)
         {
-            c.BobBobber(0.25f);
+            c.BobBobber(0.28f);
             timer -= dt;
+            c.BiteTimerRemaining = Mathf.Max(0f, timer);
 
             if (Controls.Pressed(Controls.Cast))
             {
@@ -202,35 +252,62 @@ namespace Omut.Fishing
             if (timer <= 0f)
             {
                 if (!fake)
+                {
                     Notifications.Show("Не успел подсечь. Рыба ушла, ждём дальше.");
-                c.RepickFish();
+                    (c.Waiting as WaitingState)?.ClearSavedWait();
+                    c.RepickFish();
+                }
                 c.SetState(c.Waiting);
             }
         }
     }
 
-    // Вываживание: шкала натяжения, ЛКМ тянет, ПКМ стравливает.
+    // Вываживание: управление поплавком через ЛКМ/ПКМ и стрелки клавиатуры.
     public class ReelingState : FishingState
     {
+        // Стрелки двигают поплавок ещё плавнее, чем ЛКМ/ПКМ.
+        private const float ArrowControlScale = 0.80f;
+
         public ReelingState(FishingController c) : base(c) { }
         public override string Name => "вываживание";
 
         public override void Enter()
         {
+            RodData rod = FishingController.CurrentRod();
+            if (rod != null && !rod.FitsZone(c.CastZone))
+            {
+                c.OnRodUnsuitable(rod);
+                return;
+            }
+
             FishData fish = c.HookedFish;
             float extra = fish.isBoss ? 0.6f : 1f;
-            float pull = FishingController.CurrentRod()?.pull ?? 1f;
+            float pull = rod != null ? rod.pull : 1f;
             c.Reel = new TensionModel(FishBehaviours.Create(fish.behaviour), fish.strength * pull, extra);
+            c.IsReelingInputActive = false;
             c.Sfx("hook");
+            c.Sfx("fish_splash"); // рыба забилась на крючке
             GameEvents.RaiseFishHooked(fish);
         }
 
-        public override void Exit() => c.Reel = null;
+        public override void Exit()
+        {
+            c.Reel = null;
+            c.IsReelingInputActive = false;
+            AudioManager.Instance?.StopLoop();
+        }
 
         public override void Tick(float dt)
         {
-            ReelResult result = c.Reel.Tick(dt, Controls.LeftMouseHeld, Controls.RightMouseHeld);
-            c.BobBobber(0.1f + c.Reel.Tension * 0.2f);
+            bool pullHeld = Controls.FishingPullHeld;
+            bool slackHeld = Controls.FishingSlackHeld;
+            float pullScale = Controls.LeftMouseHeld ? 1f : (Controls.ArrowRightHeld || Controls.ArrowUpHeld ? ArrowControlScale : 1f);
+            float slackScale = Controls.RightMouseHeld ? 1f : (Controls.ArrowLeftHeld || Controls.ArrowDownHeld ? ArrowControlScale : 1f);
+            ReelResult result = c.Reel.Tick(dt, pullHeld, slackHeld, pullScale, slackScale);
+            bool reelingSound = c.Reel.ControlsInverted ? slackHeld : pullHeld;
+            c.IsReelingInputActive = reelingSound;
+            ReelSound(reelingSound, c.Reel.Tension);
+            c.BobBobber(0.14f + c.Reel.Tension * 0.24f + (c.Reel.IsSurging ? 0.16f : 0f));
             c.PullBobberTowardsBoat(c.Reel.Progress);
 
             switch (result)
@@ -245,6 +322,18 @@ namespace Omut.Fishing
                     c.OnLost(false);
                     break;
             }
+        }
+
+        // Катушка трещит, пока игрок тянет (ЛКМ). Чем сильнее натянута леска, тем быстрее и громче.
+        private static void ReelSound(bool pulling, float tension)
+        {
+            AudioManager audio = AudioManager.Instance;
+            if (audio == null)
+                return;
+            if (pulling)
+                audio.PlayLoop("reel", 0.7f + 0.3f * tension, 0.9f + 0.3f * tension);
+            else
+                audio.StopLoop();
         }
     }
 

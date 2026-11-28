@@ -198,5 +198,74 @@ namespace Omut.Tests
             Assert.IsInstanceOf<AllPull>(FishBehaviours.Create(FishBehaviour.All));
             Assert.IsInstanceOf<SteadyPull>(FishBehaviours.Create(FishBehaviour.Steady));
         }
+
+        [Test]
+        public void StrongerFish_HasNarrowerCatchZone()
+        {
+            var weak = new TensionModel(new SteadyPull(), 0.1f);
+            var strong = new TensionModel(new HeavyPull(), 0.9f);
+
+            Assert.Less(strong.ZoneHalfWidth, weak.ZoneHalfWidth);
+        }
+
+        [Test]
+        public void Bullseye_AdvancesProgressFasterThanEdgeGreen()
+        {
+            var bullseye = new TensionModel(new ConstantPull(TensionModel.SagRate), 0.3f);
+            bullseye.Tick(0.4f, false, false); // stays right at 0.50 (ZoneCenter)
+
+            var edge = new TensionModel(new ConstantPull(TensionModel.SagRate), 0.3f);
+            float hw = edge.ZoneHalfWidth;
+            // Shift tension slightly toward edge of green zone (~75% of half-width)
+            float delta = hw * 0.75f;
+            float ticks = delta / TensionModel.PullRate;
+            edge.Tick(ticks, true, false);
+            float startProg = edge.Progress;
+            edge.Tick(0.4f, false, false);
+            float edgeGain = edge.Progress - startProg;
+
+            Assert.IsTrue(bullseye.InBullseye);
+            Assert.Greater(bullseye.Progress, edgeGain);
+        }
+
+        [Test]
+        public void FishBehaviour_MovesZoneCenterOverTime()
+        {
+            var model = new TensionModel(new JerkPull(), 0.5f);
+            float initial = model.ZoneCenter;
+            model.Tick(0.4f, false, false);
+            Assert.AreNotEqual(initial, model.ZoneCenter);
+        }
+
+        [Test]
+        public void ReducedControlScale_MovesBobberSlower()
+        {
+            var fast = new TensionModel(new ConstantPull(TensionModel.SagRate), 0.3f);
+            var arrow = new TensionModel(new ConstantPull(TensionModel.SagRate), 0.3f);
+
+            fast.Tick(0.15f, true, false, 1f, 1f);
+            arrow.Tick(0.15f, true, false, 0.70f, 0.70f);
+
+            Assert.Greater(arrow.Tension, 0.5f);
+            Assert.Less(arrow.Tension, fast.Tension);
+        }
+
+        [Test]
+        public void IdleBobber_DriftsLeftSteadilyAcrossAllBehaviours()
+        {
+            IFishBehaviour[] all = { new SteadyPull(), new JerkPull(), new HeavyPull(), new ReversePull() };
+            foreach (IFishBehaviour b in all)
+            {
+                var model = new TensionModel(b, 0.6f);
+                float prev = model.Tension;
+                for (int i = 0; i < 80; i++)
+                {
+                    model.Tick(0.05f, false, false);
+                    Assert.Less(model.Tension, prev, $"Expected leftward drift on {b.Name}");
+                    prev = model.Tension;
+                    if (prev <= 0f) break;
+                }
+            }
+        }
     }
 }

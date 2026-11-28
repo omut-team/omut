@@ -14,11 +14,11 @@ namespace Omut.NPC
             var list = new List<(string, Action)>();
             GameSession session = GameSession.Instance;
             if (session != null && !session.OwnsRod("mystic"))
-                list.Add(("Взять удочку Хозяина", () =>
+                list.Add(("Взять двойную снасть «Хозяин»", () =>
                 {
                     RodData rod = session.Database.FindRod("mystic");
-                    session.GiveRod(rod);
-                    Notifications.Show("Дед подарил «Удочку Хозяина»!", UiFactory.Theme.Gold);
+                    session.GiveRod(rod, equip: false);
+                    Notifications.Show("Дед подарил «Двойную снасть Хозяин»! Теперь она в сумке (B).", UiFactory.Theme.Gold);
                     GameEvents.RaisePlaySound("quest");
                 }));
             return list;

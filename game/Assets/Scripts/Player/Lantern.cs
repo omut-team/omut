@@ -104,6 +104,7 @@ namespace Omut.Player
         private float glow;          // 0 = погашен, 1 = горит (плавно разгорается и гаснет)
         private SpriteRenderer boatGlow;
         private SpriteRenderer handGlow;
+        private BoatController boatController;
         private static Sprite glowSprite;
 
         // Тёплое пятно света у фонаря: видно даже днём, мерцает как огонь.
@@ -164,6 +165,16 @@ namespace Omut.Player
 
             if (lanternLight != null)
             {
+                if (boatController == null)
+                    boatController = GetComponent<BoatController>() ?? FindAnyObjectByType<BoatController>();
+                if (boatController != null)
+                {
+                    if (lanternLight.transform.parent == boatController.transform)
+                        lanternLight.transform.localPosition = boatController.LanternLocalPosition;
+                    else
+                        lanternLight.transform.position = boatController.transform.TransformPoint(boatController.LanternLocalPosition);
+                }
+
                 // Свет разгорается плавно (glow) и мерцает как огонь.
                 bool lit = !PlayerWalker.OnFoot && (dark || glow > 0.01f);
                 lanternLight.enabled = lit;

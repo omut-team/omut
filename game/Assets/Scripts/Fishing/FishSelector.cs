@@ -53,6 +53,12 @@ namespace Omut.Fishing
             }
         }
 
+        // Какая доля клёва может прийтись на мусор и железо вместе (остальное рыба).
+        public const float ExtraShare = 0.28f;
+
+        // Настоящая рыба (есть в журнале): не мусор и не металлолом.
+        public static bool IsRealFish(FishData fish) => fish != null && !fish.isJunk && fish.InJournal;
+
         // Мусор клюёт редко и одинаково везде, круги на воде его не приманивают.
         public const float JunkWeight = 6f;
 
@@ -89,22 +95,88 @@ namespace Omut.Fishing
         public FishData Pick(CastConditions c)
         {
             List<FishData> candidates = Candidates(c);
-            float total = 0f;
-            foreach (FishData fish in candidates)
-                total += Weight(fish, c.inSpot);
 
+            // Мусор и железо цепляются только как попутный улов: если настоящая рыба здесь
+            // на эту наживку не клюёт, не клюёт ничего, и игрок видит подсказку сменить наживку или место.
+            // (Раньше в омуте на червя ловились одни сапоги и железо, и подсказки не было.)
+            if (!candidates.Exists(IsRealFish))
+                return null;
+
+            // Мусор и железо вместе не больше ExtraShare от всего клёва, даже где рыбы мало (омут в сумерках).
+            float fishTotal = 0f, extraTotal = 0f;
+            foreach (FishData fish in candidates)
+            {
+                if (IsRealFish(fish)) fishTotal += Weight(fish, c.inSpot);
+                else extraTotal += Weight(fish, c.inSpot);
+            }
+
+            float maxExtra = fishTotal * ExtraShare / (1f - ExtraShare);
+            float extraScale = extraTotal > maxExtra && extraTotal > 0f ? maxExtra / extraTotal : 1f;
+            float total = fishTotal + extraTotal * extraScale;
             if (total <= 0f)
                 return null;
 
             double roll = random.NextDouble() * total;
             foreach (FishData fish in candidates)
             {
-                roll -= Weight(fish, c.inSpot);
+                roll -= Weight(fish, c.inSpot) * (IsRealFish(fish) ? 1f : extraScale);
                 if (roll <= 0)
                     return fish;
             }
 
             return candidates[candidates.Count - 1];
+        }
+
+        public const float TwinJunkChance = 0.30f;
+
+        // Выбор одного слота для двупоплавочной удочки: независимо выпадает рыба или мусор (рыба+рыба, рыба+мусор, мусор+мусор).
+        public FishData PickTwinSlot(CastConditions c)
+        {
+            List<FishData> candidates = Candidates(c);
+            if (!candidates.Exists(IsRealFish))
+                return null;
+
+            var realFish = new List<FishData>();
+            var junk = new List<FishData>();
+            float fishTotal = 0f;
+
+            foreach (FishData item in candidates)
+            {
+                if (IsRealFish(item))
+                {
+                    realFish.Add(item);
+                    fishTotal += Weight(item, c.inSpot);
+                }
+                else if (item.isJunk)
+                {
+                    junk.Add(item);
+                }
+            }
+
+            if (junk.Count == 0 && allFish != null)
+            {
+                foreach (FishData item in allFish)
+                {
+                    if (item != null && item.isJunk)
+                        junk.Add(item);
+                }
+            }
+
+            if (junk.Count > 0 && random.NextDouble() < TwinJunkChance)
+                return junk[random.Next(junk.Count)];
+
+            if (fishTotal <= 0f || realFish.Count == 0)
+                return candidates[random.Next(candidates.Count)];
+
+            double roll = random.NextDouble() * fishTotal;
+            foreach (FishData item in realFish)
+            {
+                roll -= Weight(item, c.inSpot);
+                if (roll <= 0)
+                    return item;
+            }
+
+            return realFish[realFish.Count - 1];
         }
 
         // Вес пойманной рыбы. Крупные попадаются реже (квадрат случайного числа).

@@ -25,3 +25,5 @@ MonoBehaviour:
   pull: 1
   favoriteFish: scrap
   favoriteChance: 0.35
+  allowedZones: 12
+  twinBobbers: 0

@@ -24,7 +24,7 @@ MonoBehaviour:
   pricePerKg: 18
   rarity: 1
   time: 4
-  zones: 4
+  zones: 14
   bait: 0
   minCastDistance: 0
   behaviour: 0

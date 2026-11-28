@@ -51,15 +51,15 @@ namespace Omut.EditorTools
                 Bait(BaitType.Leech, "Светящаяся пиявка", "Ночью, как фосфорная блесна. Чёрный сом берёт чаще.", false, 80, 3, "item_glow_leech", overwrite, 1f, "black_catfish", 0.35f),
             };
 
-            // Удочки Лизы: стартовая бамбуковая деда, остальные у Тараса, удочка Хозяина в награду.
+            // 6 видов удочек: стартовая бамбуковая (Причал и Залив) + 5 покупных, включая самую дорогую с двумя поплавками.
             db.rods = new List<RodData>
             {
-                Rod("bamboo", "Бамбуковая удочка Язэпа", "Дедова. Простая и надёжная.", 0, false, 0f, 1f, 1f, "", 0f, "item_rod_bamboo", overwrite),
-                Rod("telescopic", "Телескоп «Каскад»", "Советская, раскладная. Заброс дальше, клюёт чуть быстрее.", 150, true, 1.5f, 0.9f, 0.95f, "", 0f, "item_rod_telescopic", overwrite),
-                Rod("spinning", "Спиннинг «Полесье»", "Карбон. Для блесны: щука и судак тянутся легче.", 400, true, 2.5f, 0.85f, 0.8f, "pike", 0.2f, "item_rod_spinning", overwrite),
-                Rod("feeder", "Фидер «Глубина»", "Тяжёлая донная. Крупная рыба тянется легче, чаще сом.", 700, true, 2f, 1f, 0.75f, "black_catfish", 0.15f, "item_rod_feeder", overwrite),
-                Rod("magnetic", "Магнитная снасть", "Поисковая. Цепляет железо со дна и сундучки деда.", 600, true, 1f, 1f, 1f, "scrap", 0.35f, "item_rod_magnetic", overwrite),
-                Rod("mystic", "Удочка Хозяина", "Морёный дуб и руны Вадзяніка. Подарок деда после того, как Хозяин отпущен.", 0, false, 3f, 0.7f, 0.65f, "", 0f, "item_rod_mystic", overwrite),
+                Rod("bamboo", "Бамбуковая удочка Язэпа", "Дедова, простая. Подходит для спокойной воды у Причала и в Заливе.", 0, false, 0f, 1f, 1f, "", 0f, "item_rod_bamboo", overwrite, ZoneMask.Dock | ZoneMask.Bay, false),
+                Rod("telescopic", "Телескоп «Каскад»", "Раскладная советская. Заброс дальше, ловит до самого Омута (не для Рифа).", 150, true, 1.5f, 0.9f, 0.95f, "", 0f, "item_rod_telescopic", overwrite, ZoneMask.Dock | ZoneMask.Bay | ZoneMask.Pool, false),
+                Rod("spinning", "Спиннинг «Полесье»", "Карбоновый для открытой воды: Залив, Омут, Риф (не для Причала).", 400, true, 2.5f, 0.85f, 0.8f, "pike", 0.2f, "item_rod_spinning", overwrite, ZoneMask.Bay | ZoneMask.Pool | ZoneMask.Reef, false),
+                Rod("magnetic", "Магнитная снасть", "Поисковая глубоководная снасть: только Омут и Риф. Цепляет железо и сундучки.", 600, true, 1f, 1f, 1f, "scrap", 0.35f, "item_rod_magnetic", overwrite, ZoneMask.Pool | ZoneMask.Reef, false),
+                Rod("feeder", "Фидер «Глубина»", "Тяжёлая донная для Залива, Омута и Рифа. Крупная рыба и сом тянутся легче.", 700, true, 2f, 1f, 0.75f, "black_catfish", 0.15f, "item_rod_feeder", overwrite, ZoneMask.Bay | ZoneMask.Pool | ZoneMask.Reef, false),
+                Rod("mystic", "Двойная снасть «Хозяин»", "Самая дорогая снасть: морёный дуб и две лески. Кидает сразу два поплавка и тащит двойной улов во всех районах.", 1800, true, 3f, 0.75f, 0.7f, "", 0f, "item_rod_mystic", overwrite, ZoneMask.All, true),
             };
             db.zones = new List<ZoneData>
             {
@@ -118,21 +118,21 @@ namespace Omut.EditorTools
         {
             var rows = new List<FishRow>
             {
-                Row(1, "crucian", "Карась", 0.4f, 1.2f, 12, Rarity.Common, FishTime.Day, ZoneMask.Bay, BaitType.Worm, FishBehaviour.Steady, 0.15f, 1, 1,
+                Row(1, "crucian", "Карась", 0.4f, 1.2f, 12, Rarity.Common, FishTime.Always, ZoneMask.Bay | ZoneMask.Pool | ZoneMask.Dock, BaitType.Worm, FishBehaviour.Steady, 0.15f, 1, 1,
                     "Золотистый и упрямый. Дед говорил: карась в заливе есть всегда, даже когда больше никого нет."),
-                Row(2, "perch", "Окунь", 0.5f, 1.8f, 15, Rarity.Common, FishTime.Day, Everywhere, BaitType.Spoon, FishBehaviour.Steady, 0.25f, 1, 1,
+                Row(2, "perch", "Окунь", 0.5f, 1.8f, 15, Rarity.Common, FishTime.Day | FishTime.Dusk, Everywhere, BaitType.Spoon, FishBehaviour.Steady, 0.25f, 1, 1,
                     "Полосатый разбойник. Хватает блесну где угодно, лишь бы светло."),
-                Row(3, "bream", "Лещ", 1.0f, 3.2f, 14, Rarity.Common, FishTime.Day, ZoneMask.Bay, BaitType.Worm, FishBehaviour.Steady, 0.3f, 2, 1,
+                Row(3, "bream", "Лещ", 1.0f, 3.2f, 14, Rarity.Common, FishTime.Day, ZoneMask.Bay | ZoneMask.Pool, BaitType.Worm, FishBehaviour.Steady, 0.3f, 2, 1,
                     "Широкий, как лопата. Ходит стаями по мелководью и любит червя."),
                 Row(4, "tench", "Линь", 1.5f, 4.0f, 22, Rarity.Uncommon, FishTime.Day, ZoneMask.Bay, BaitType.Worm, FishBehaviour.Heavy, 0.45f, 2, 1,
                     "Скользкий, в зелёной слизи. Тянет тяжело и молча, как бревно."),
                 Row(5, "carp", "Карп", 2.0f, 6.5f, 20, Rarity.Uncommon, FishTime.Day, ZoneMask.Bay, BaitType.Worm, FishBehaviour.Heavy, 0.55f, 2, 2,
                     "Толстый и сильный. Если повело катушку, держи крепче."),
-                Row(6, "pike", "Щука", 3.0f, 8.5f, 25, Rarity.Uncommon, FishTime.Day, ZoneMask.Pool, BaitType.Spoon, FishBehaviour.Jerk, 0.55f, 3, 1,
+                Row(6, "pike", "Щука", 3.0f, 8.5f, 25, Rarity.Uncommon, FishTime.Always, Everywhere, BaitType.Spoon, FishBehaviour.Jerk, 0.55f, 3, 1,
                     "Хищница омута. Бьёт резко, рывками, может перекусить леску."),
                 Row(7, "zander", "Судак", 2.5f, 7.0f, 30, Rarity.Uncommon, FishTime.Day | FishTime.Dusk, ZoneMask.Pool, BaitType.Spoon, FishBehaviour.Jerk, 0.5f, 3, 1,
                     "Стоит глубоко и далеко от лодки. Берёт только на дальний заброс, днём и в сумерках."),
-                Row(8, "burbot", "Налим", 2.0f, 5.5f, 18, Rarity.Uncommon, FishTime.Night, ZoneMask.Pool, BaitType.Worm, FishBehaviour.Steady, 0.4f, 2, 1,
+                Row(8, "burbot", "Налим", 2.0f, 5.5f, 18, Rarity.Uncommon, FishTime.Night, ZoneMask.Bay | ZoneMask.Pool | ZoneMask.Reef, BaitType.Worm, FishBehaviour.Steady, 0.4f, 2, 1,
                     "Ночная рыба, холодная, как камень со дна. Днём его не найти."),
                 Row(9, "glow_eel", "Светящийся угорь", 3.0f, 7.2f, 40, Rarity.Rare, FishTime.Night, ZoneMask.Pool, BaitType.Phosphor, FishBehaviour.Reverse, 0.6f, 3, 1,
                     "Светится зелёным изнутри. Тянет наоборот: чем сильнее держишь, тем легче ему уйти."),
@@ -257,12 +257,16 @@ namespace Omut.EditorTools
 
             // Картинку обновляем всегда: новый рисунок команды подхватится без перезаписи данных.
             boat.sprite = FindSprite(sprite);
+            boat.spriteUp = FindSprite(sprite + "_up");
+            boat.spriteDown = FindSprite(sprite + "_down");
+            boat.spriteUpRight = FindSprite(sprite + "_up_right");
+            boat.spriteDownRight = FindSprite(sprite + "_down_right");
             EditorUtility.SetDirty(boat);
             return boat;
         }
 
         private static RodData Rod(string id, string title, string text, int price, bool inShop, float cast, float bite, float pull,
-            string favorite, float chance, string sprite, bool overwrite)
+            string favorite, float chance, string sprite, bool overwrite, ZoneMask allowedZones = ZoneMask.All, bool twinBobbers = false)
         {
             RodData rod = LoadOrCreate<RodData>($"{DataRoot}/Rods/{id}.asset", out bool created);
             if (created || overwrite)
@@ -277,6 +281,8 @@ namespace Omut.EditorTools
                 rod.pull = pull;
                 rod.favoriteFish = favorite;
                 rod.favoriteChance = chance;
+                rod.allowedZones = allowedZones;
+                rod.twinBobbers = twinBobbers;
                 EditorUtility.SetDirty(rod);
             }
 
