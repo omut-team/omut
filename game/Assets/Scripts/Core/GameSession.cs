@@ -180,7 +180,7 @@ namespace Omut.Core
                     : "Взял пустой мешок для улова. Не забудь вернуть его на лодку (R).");
             else
                 Notifications.Show("Мешок для улова снова на лодке.");
-            GameEvents.RaisePlaySound("hold_open");
+            GameEvents.RaisePlaySound(next ? "sack" : "hold_open");
         }
 
         // Пересесть на другую лодку: другой размер трюма. Что не влезло, остаётся на берегу (продаётся Тарасу автоматически).

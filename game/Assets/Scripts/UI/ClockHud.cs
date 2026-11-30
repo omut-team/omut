@@ -48,7 +48,8 @@ namespace Omut.UI
         {
             DayNightCycle cycle = DayNightCycle.Instance;
             bool inMenu = GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Menu;
-            string text = cycle == null || inMenu ? "" : FormatClock(cycle.Clock);
+            string zoneName = ZoneTracker.Current != null ? ZoneTracker.Current.DisplayName : "";
+            string text = cycle == null || inMenu ? "" : FormatClockWithZone(cycle.Clock, zoneName);
 
             // Обновляем текст только когда он поменялся, чтобы не пересобирать UI каждый кадр.
             if (text != lastShown)
@@ -69,6 +70,14 @@ namespace Omut.UI
 
         public static string FormatClock(GameClock clock)
             => $"День {clock.Day}   {clock}   {PhaseName(clock.Phase)}";
+
+        public static string FormatClockWithZone(GameClock clock, string zoneName)
+        {
+            string baseClock = FormatClock(clock);
+            return string.IsNullOrEmpty(zoneName)
+                ? baseClock
+                : $"{baseClock}\n<size=22><color=#dfc888>{zoneName}</color></size>";
+        }
 
         public static string PhaseName(DayPhase phase)
         {
@@ -96,9 +105,10 @@ namespace Omut.UI
         {
             if (clockText == null)
             {
-                clockPanel = HudLayout.AddPanel(HudLayout.Right, "Clock", 470f, 64f);
-                clockText = UiFactory.HudLabel(clockPanel.transform, "", 32, TextAnchor.MiddleCenter);
-                UiFactory.Stretch(clockText.rectTransform, 8f);
+                clockPanel = HudLayout.AddPanel(HudLayout.Right, "Clock", 470f, 88f);
+                clockText = UiFactory.HudLabel(clockPanel.transform, "", 26, TextAnchor.MiddleCenter);
+                clockText.supportRichText = true;
+                UiFactory.Stretch(clockText.rectTransform, 6f);
             }
 
             if (messageText == null)

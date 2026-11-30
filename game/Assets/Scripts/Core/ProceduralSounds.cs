@@ -13,7 +13,8 @@ namespace Omut.Core
         public static readonly string[] Ids =
         {
             "bell", "splash", "cast", "bite", "hook", "caught", "line_break", "coins", "hit", "quest",
-            "whisper", "drink", "lantern", "chest", "faint", "click", "repair", "fish_splash", "reel"
+            "whisper", "drink", "lantern", "chest", "faint", "click", "repair", "fish_splash", "reel",
+            "hold_open", "sack", "slot", "heartbeat"
         };
 
         public static AudioClip Create(string id)
@@ -51,6 +52,10 @@ namespace Omut.Core
                 case "fish_splash": return Noise(0.8f, random, t => (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 22f))) * Decay(t, 0.8f, 2f) * 0.6f, 0.3f);
                 case "reel": return Noise(0.5f, random, t => (Mathf.Repeat(t, 0.05f) < 0.012f ? 0.35f : 0.04f), 0.15f);
                 case "repair": return Noise(0.5f, random, t => (Mathf.Repeat(t, 0.16f) < 0.03f ? 0.7f : 0f), 0.2f);
+                case "hold_open": return Tone(0.18f, t => 120f + 160f * t, t => Decay(t, 0.18f, 5f) * 0.45f);
+                case "sack": return Noise(0.28f, random, t => Mathf.Sin(t / 0.28f * Mathf.PI) * 0.4f * (0.8f + 0.2f * Mathf.Sin(t * 40f)), 0.65f);
+                case "slot": return Tone(0.06f, t => 800f - 300f * t, t => Decay(t, 0.06f, 12f) * 0.35f);
+                case "heartbeat": return Tone(0.42f, t => 52f - 12f * t, t => (Mathf.Repeat(t, 0.21f) < 0.12f ? Mathf.Sin(Mathf.Repeat(t, 0.21f) / 0.12f * Mathf.PI) * 0.65f : 0f));
                 default: return null;
             }
         }

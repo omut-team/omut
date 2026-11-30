@@ -72,9 +72,9 @@ namespace Omut.UI
             }
 
             Image detailsBack = UiFactory.Panel(fishTab, "Details", new Color(1f, 1f, 1f, 0.35f));
-            UiFactory.Place(detailsBack.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 250f), Vector2.zero);
-            details = UiFactory.Label(detailsBack.transform, "", 27, TextAnchor.UpperLeft, UiFactory.Theme.Ink);
-            UiFactory.Stretch(details.rectTransform, 20f);
+            UiFactory.Place(detailsBack.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 260f), Vector2.zero);
+            details = UiFactory.Label(detailsBack.transform, "", 23, TextAnchor.UpperLeft, UiFactory.Theme.Ink);
+            UiFactory.Stretch(details.rectTransform, 16f);
             details.supportRichText = true;
 
             diaryTab = UiFactory.Rect(paper, "DiaryTab");
@@ -147,6 +147,9 @@ namespace Omut.UI
                 sb.Append($"<b>{fish.journalNumber}. {fish.displayName}</b>   ({FishData.RarityName(fish.rarity)})\n");
                 sb.Append(fish.description).Append('\n');
                 sb.Append($"Поймано: {entry.count} шт., рекорд {entry.bestWeight:0.00} кг, впервые в день {entry.firstDay}.\n");
+                string note = GrandpaNote(fish.id);
+                if (!string.IsNullOrEmpty(note))
+                    sb.Append($"<i><color=#7c3a16>Заметка деда: «{note}»</color></i>\n");
             }
             else
             {
@@ -160,6 +163,28 @@ namespace Omut.UI
             sb.Append($"\nВес {fish.minWeight:0.#}–{fish.maxWeight:0.#} кг.  Поведение: {FishBehaviours.Create(fish.behaviour).Name}.");
 
             details.text = sb.ToString();
+        }
+
+        public static string GrandpaNote(string fishId)
+        {
+            switch (fishId)
+            {
+                case "crucian": return "Карась чует грозу за версту. Если всплеснул у камыша — не дергай сразу, дай заглотить.";
+                case "perch": return "Полосатый матрос жаден до блесны засветло. А на ночь ложится на брюхо и спит до зари.";
+                case "bream": return "Лещ осторожен, пузыри со дна пускает. Не торопись, Сымон, пускай червь на дне полежит.";
+                case "tench": return "Линь в грязи копается, ленивый. Как подсечешь — словно корягу тянешь, пальцы потом от тины пахнут.";
+                case "carp": return "Если карп рванул под днище — дай слабину леске, иначе борт о корягу расшибет или удилище согнет в дугу.";
+                case "pike": return "Щучьи зубы остры, как коса на покосе. Против неё нужны крепкие снасти и верный глаз.";
+                case "zander": return "Судак — волк омутный. Держится на глубине в сумерках. Без тяжелой блесны и дальнего заброса не взять.";
+                case "burbot": return "Налим любит холодную ночную темень, когда нормальный мужик из хаты носа не кажет. Скользкий, как налимья душа.";
+                case "glow_eel": return "Эта тварь появилась после аварии на биостанции. Светится мертвым огнем. Веди плавно, иначе леску срежет.";
+                case "twohead_perch": return "Две головы — вдвое больше голода. На рифе у затопленных лабораторий не зевай, там вода до сих пор дурная.";
+                case "pale_blindfish": return "Глаз нет, зато стук сердца за версту чует. Гаси фонарь, если хочешь подманить ближе.";
+                case "black_catfish": return "Черный сом — не просто рыба, Сымон. Он тут царь ночи. На глубине у него целое кладбище лодок.";
+                case "grandpa_chest": return "Старый дубовый ящик с кованым замком... Если достанешь со дна рифа — береги дневник, там вся правда.";
+                case "lake_master": return "Хозяин Омута помнит ещё князей. Не пытайся тянуть его нахрапом без лучшей удочки — утянет за собой на дно.";
+                default: return null;
+            }
         }
 
         public static string ZoneNames(ZoneMask zones)

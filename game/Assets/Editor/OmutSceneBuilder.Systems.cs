@@ -24,6 +24,7 @@ namespace Omut.EditorTools
             SetRef(fog, "unlitMaterial", Database.unlitMaterial);
 
             EnsureComponent<ZoneTracker>(systems);
+            EnsureComponent<PlayerThoughts>(systems);
             SetupAudio(EnsureComponent<AudioManager>(systems));
 
             PanicEffects panic = EnsureComponent<PanicEffects>(systems);
@@ -241,6 +242,9 @@ namespace Omut.EditorTools
             EnsureComponent<BoatRider>(boat.gameObject).Setup(boat.GetComponentInChildren<SpriteRenderer>(),
                 OmutDataBuilder.FindSprite("hero_symon_sit"), OmutDataBuilder.FindSprite("item_rod_bamboo"),
                 OmutDataBuilder.FindSprite("hero_symon_up_sit"));
+
+            // Водный след при движении.
+            EnsureComponent<BoatWake>(boat.gameObject).Setup(OmutDataBuilder.FindSprite("fx_ripple") ?? OmutDataBuilder.FindSprite("fx_soft_circle"));
             EditorUtility.SetDirty(boat);
         }
 

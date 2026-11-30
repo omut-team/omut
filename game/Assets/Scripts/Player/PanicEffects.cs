@@ -26,6 +26,7 @@ namespace Omut.Player
 
         private float whisperTimer = 8f;
         private float silhouetteTimer = 5f;
+        private float heartbeatTimer = 1.2f;
         private bool fainting;
         private readonly List<SpriteRenderer> silhouettes = new List<SpriteRenderer>();
 
@@ -121,6 +122,17 @@ namespace Omut.Player
 
         private void PlayScaryEffects()
         {
+            GameSession session = GameSession.Instance;
+            if (session != null && session.Panic.Value >= 60f)
+            {
+                heartbeatTimer -= Time.deltaTime;
+                if (heartbeatTimer <= 0f)
+                {
+                    heartbeatTimer = Mathf.Lerp(1.4f, 0.65f, Mathf.InverseLerp(60f, 100f, session.Panic.Value));
+                    GameEvents.RaisePlaySound("heartbeat");
+                }
+            }
+
             whisperTimer -= Time.deltaTime;
             if (whisperTimer <= 0f)
             {

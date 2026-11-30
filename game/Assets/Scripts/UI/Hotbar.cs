@@ -225,8 +225,11 @@ namespace Omut.UI
                     return;
                 }
 
+                int prev = Selected;
                 Selected = slot;
                 session.EquipQuickSlot(slot);
+                if (prev != slot)
+                    GameEvents.RaisePlaySound("slot");
                 ShowCaption(rod.displayName);
             }
             else if (slot == LanternSlot)
@@ -234,6 +237,8 @@ namespace Omut.UI
                 bool wasHolding = HoldsLantern;
                 Selected = LanternSlot;
                 ShowCaption("Фонарь");
+                if (!wasHolding)
+                    GameEvents.RaisePlaySound("slot");
                 if (Lantern.Instance != null && (wasHolding || !Lantern.Instance.IsOn))
                     Lantern.Instance.Toggle();
             }
@@ -292,11 +297,17 @@ namespace Omut.UI
             }
 
             Sprite currentBaitIcon = FindBaitSprite(session, session.Tackle.Current);
+            Omut.World.Zone currentZone = Omut.World.ZoneTracker.Current;
             for (int i = 0; i < RodSlots; i++)
             {
                 RodData rod = session.RodInQuickSlot(i);
+                bool fitsZone = rod == null || currentZone == null || rod.FitsZone(currentZone.Id);
+
                 icons[i].sprite = rod != null ? (rod.sprite != null ? rod.sprite : rodSprite) : null;
-                icons[i].color = icons[i].sprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+                if (icons[i].sprite != null)
+                    icons[i].color = fitsZone ? Color.white : new Color(0.75f, 0.45f, 0.45f, 0.65f);
+                else
+                    icons[i].color = new Color(1f, 1f, 1f, 0f);
 
                 bool isEquipped = !HoldsLantern && i == Selected && rod != null;
                 baitBadges[i].enabled = isEquipped && currentBaitIcon != null;
@@ -305,6 +316,11 @@ namespace Omut.UI
                 if (rod == null)
                 {
                     counts[i].text = "";
+                }
+                else if (!fitsZone)
+                {
+                    counts[i].text = "не тут";
+                    counts[i].color = UiFactory.Theme.Bad;
                 }
                 else if (rod.twinBobbers)
                 {
@@ -319,7 +335,15 @@ namespace Omut.UI
 
             icons[LanternSlot].sprite = lanternSprite;
             counts[LanternSlot].text = Mathf.RoundToInt(session.Kerosene) + "%";
-            counts[LanternSlot].color = session.Kerosene > 15f ? Color.white : UiFactory.Theme.Bad;
+            if (session.Kerosene > 15f)
+            {
+                counts[LanternSlot].color = Color.white;
+            }
+            else
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
+                counts[LanternSlot].color = Color.Lerp(UiFactory.Theme.Bad, new Color(1f, 0.75f, 0.75f, 0.4f), pulse);
+            }
 
             icons[ThermosSlot].sprite = thermosSprite;
             counts[ThermosSlot].text = session.Thermos.ToString();

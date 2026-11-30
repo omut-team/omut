@@ -110,6 +110,7 @@ namespace Omut.Player
             walker.Show(walkPoint.position);
             cameraFollow.Target = walker.transform;
             GameEvents.RaiseDockChanged(true);
+            GameEvents.RaisePlaySound("hit");
         }
 
         // Сесть в лодку.
@@ -121,6 +122,7 @@ namespace Omut.Player
             boat.transform.position = transform.position;
             cameraFollow.Target = boat.transform;
             GameEvents.RaiseDockChanged(false);
+            GameEvents.RaisePlaySound("hit");
         }
 
         // Новая игра: Сымон у хаты деда, лодка у мостков.
