@@ -137,6 +137,7 @@ docker compose up --build
 | Роли | [docs/TEAM.md](docs/TEAM.md) |
 | Установка и кто куда коммитит | [docs/SETUP.md](docs/SETUP.md) |
 | Гайд для дизайнеров | [docs/ART.md](docs/ART.md) |
+| Техническое задание | [docs/TZ.md](docs/TZ.md) |
 | Тексты игры | [docs/texts/](docs/texts/) |
 | Диаграммы | [docs/diagrams/](docs/diagrams/) |
 | Тест-кейсы | [docs/tests/](docs/tests/) |
