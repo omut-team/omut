@@ -1,25 +1,10 @@
-# Иконки предметов: Удочки и Наживки
+# Иконки предметов, снастей и улова
 
-Готовые PNG текстуры для игры «Омут». Исходные векторные файлы SVG лежат в `design/src/liza/items/`.
+Папка содержит готовые PNG для игры «Омут»:
 
-## 🪱 Наживки (32x32 px)
-- `item_worm.png` — Дождевой червь на крючке (мирная рыба: карась, лещ, линь, карп)
-- `item_spoon.png` — Колеблющаяся блесна «Омутовка» (хищники: окунь, щука, судак)
-- `item_spoon_phosphor.png` — Фосфорная блесна (ночные мутанты: угорь, слепыш, двухголовый окунь)
-- `item_maggot.png` — Личинки короеда / опарыши (быстрый клёв)
-- `item_dough.png` — Ароматное тесто с анисом (трофейный карп)
-- `item_glow_leech.png` — Болотная светящаяся пиявка (чёрный сом)
+- **Наживки (`32x32`):** `item_worm.png`, `item_spoon.png`, `item_spoon_phosphor.png` (в игре `item_phosphor_spoon.png`), `item_maggot.png`, `item_dough.png`, `item_glow_leech.png` (исходники SVG в `design/src/liza/items/`).
+- **Удочки (`64x64`):** `item_rod_bamboo.png`, `item_rod_telescopic.png`, `item_rod_spinning.png`, `item_rod_feeder.png`, `item_rod_magnetic.png`, `item_rod_mystic.png` (исходники SVG в `design/src/liza/items/`).
+- **Предметы и снаряжение (`*_hd.png` → обрабатываются скриптом `tools/make_icons.py` в `128x128`):** `item_coins_hd.png`, `item_diary_pages_hd.png`, `item_lantern_hd.png`, `item_map_hd.png`, `item_scrap_hd.png`, `item_thermos_hd.png` (плюс версии `32x32` без суффикса `_hd`).
+- **Мусор и сундук (`tools/make_catch_items.py`):** `boot.png`, `bottle.png`, `can.png`, `plastic_bag.png`, `tire.png`, `chest.png`.
 
-## 🎣 Удочки (64x64 px HD)
-- `item_rod_bamboo.png` — Бамбуковая удочка Язэпа (стартовая)
-- `item_rod_telescopic.png` — Советский телескоп «Каскад» (универсальная)
-- `item_rod_spinning.png` — Карбоновый спиннинг «Полесье» (спиннинг для блесны)
-- `item_rod_feeder.png` — Тяжёлый донный фидер «Глубина» (донная ловля, сом)
-- `item_rod_magnetic.png` — Поисковая магнитная снасть (сундучки деда, металлолом)
-- `item_rod_mystic.png` — Удочка Хозяина (мореный дуб, руны Вадзяніка, финальный босс)
-
-## Настройки импорта в Unity (согласно docs/ART.md):
-- **Texture Type:** Sprite (2D and UI)
-- **Pixels Per Unit:** 32 (для 1 клетки трюма) или 64 (под размер 64x64)
-- **Filter Mode:** Point (no filter)
-- **Compression:** None
+Настройки импорта (`Sprite (2D and UI)`, PPU 32/64/128, Point/Bilinear, без сжатия) автоматически выставляются скриптом `game/Assets/Editor/ArtImportSettings.cs`.

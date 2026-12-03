@@ -7,7 +7,7 @@ using UnityEditor;
 namespace Omut.EditorTools
 {
     // Сюжет: диалоги, задания, тайны озера, дневник деда, финал.
-    // Черновые тексты (docs/texts/*.md). Сарина правит там, а сюда переносим.
+    // Тексты зафиксированы в docs/texts/*.md.
     public static partial class OmutDataBuilder
     {
         static partial void BuildMore(GameDatabase db, bool overwrite)

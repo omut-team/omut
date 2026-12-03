@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Omut.EditorTools
 {
-    // Настройки импорта картинок из Assets/Art ставятся сами (docs/ART.md):
+    // Настройки импорта картинок из Assets/Art ставятся сами:
     // Sprite, 32 Pixels Per Unit, Point, без сжатия. Работает только для новых файлов,
     // поэтому если что-то поменять руками в инспекторе, это не перезапишется.
     public class ArtImportSettings : AssetPostprocessor
@@ -75,7 +75,7 @@ namespace Omut.EditorTools
                 settings.wrapMode = TextureWrapMode.Clamp;
             }
 
-            // Вид 45° (docs/ART.md): у стоящих объектов точка опоры внизу, по ней идёт сортировка по Y.
+            // Вид 45°: у стоящих объектов точка опоры внизу, по ней идёт сортировка по Y.
             if (StandsOnGround(file))
             {
                 settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
