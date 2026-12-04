@@ -50,11 +50,15 @@ namespace Omut.Tests
             var journal = new Journal();
             FishData pike = Fish("pike", 6);
 
-            journal.Register(Catch(pike, 4f));
-            journal.Register(Catch(pike, 7.5f));
-            journal.Register(Catch(pike, 5f));
+            journal.Register(new CatchInfo(pike, 4f, false, ZoneId.Bay, 1));
+            journal.Register(new CatchInfo(pike, 7.5f, true, ZoneId.Pool, 2));
+            journal.Register(new CatchInfo(pike, 5f, false, ZoneId.Reef, 3));
 
-            Assert.AreEqual(7.5f, journal.Get("pike").bestWeight, 0.001f);
+            JournalEntry entry = journal.Get("pike");
+            Assert.AreEqual(7.5f, entry.bestWeight, 0.001f);
+            Assert.IsTrue(entry.hasBestDetails);
+            Assert.AreEqual(ZoneId.Pool, entry.bestZone);
+            Assert.IsTrue(entry.bestAtNight);
         }
 
         [Test]

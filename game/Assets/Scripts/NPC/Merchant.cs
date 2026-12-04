@@ -47,7 +47,7 @@ namespace Omut.NPC
             return goods;
         }
 
-        // Наживки добавляет GameSession (этап 11).
+        // Наживки добавляет GameSession.
         public static Action<List<ShopGood>, GameSession> AddMoreGoods = (goods, session) => { };
     }
 }

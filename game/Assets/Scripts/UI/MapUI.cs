@@ -19,6 +19,9 @@ namespace Omut.UI
         private RectTransform map;
         private RectTransform boatMarker;
         private RectTransform heroMarker;
+        private RectTransform bossMarker;
+        private RectTransform objectiveMarker;
+        private float nextObjectiveRefresh;
         private readonly List<RectTransform> animatedMarkers = new List<RectTransform>();
         [Tooltip("Какую часть мира показывает картинка")]
         [SerializeField] private Rect world = new Rect(-50f, -28.14f, 100f, 56.28f);
@@ -130,11 +133,47 @@ namespace Omut.UI
                 name.raycastTarget = false;
             }
 
+            PlaceLandmarks(skin);
+
             boatMarker = Marker("Boat", Vector2.zero, UiFactory.Theme.Bad, 42f, skin != null ? skin.mapBoat : null);
             heroMarker = Marker("Hero", Vector2.zero, new Color(0.3f, 0.8f, 0.3f), 42f, skin != null ? skin.mapHero : null);
+            bossMarker = Marker("Whirlpool", Vector2.zero, new Color(0.45f, 1f, 0.75f), 26f, null, "Водоворот", labelLeft: true);
+            bossMarker.gameObject.SetActive(false);
+            objectiveMarker = Marker("Objective", Vector2.zero, UiFactory.Theme.Gold, 20f, null, "Цель");
+            objectiveMarker.gameObject.SetActive(false);
             animatedMarkers.Add(boatMarker);
             animatedMarkers.Add(heroMarker);
+            animatedMarkers.Add(bossMarker);
+            animatedMarkers.Add(objectiveMarker);
             zonesBuilt = true;
+        }
+
+        private void PlaceLandmarks(UiSkin skin)
+        {
+            Vector2 lighthousePos = WorldPointOr("Lighthouse", new Vector2(24.2f, -15.0f));
+            Marker("Landmark_Lighthouse", lighthousePos, new Color(0.95f, 0.82f, 0.45f), 38f,
+                skin != null ? skin.mapLighthouse : null, "Маяк", labelLeft: true);
+
+            Vector2 stationPos = WorldPointOr("Biostation", new Vector2(6.7f, 20.5f));
+            Marker("Landmark_Station", stationPos, new Color(0.75f, 0.88f, 0.95f), 38f,
+                skin != null ? skin.mapStation : null, "Биостанция");
+
+            if (skin != null && skin.compassRose != null)
+            {
+                Image compass = UiFactory.Icon(map, skin.compassRose, new Vector2(96f, 96f));
+                compass.name = "CompassRose";
+                compass.color = new Color(1f, 1f, 1f, 0.86f);
+                RectTransform r = compass.rectTransform;
+                r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.anchoredPosition = new Vector2(-72f, 72f);
+            }
+        }
+
+        private static Vector2 WorldPointOr(string objectName, Vector2 fallback)
+        {
+            GameObject go = GameObject.Find(objectName);
+            return go != null ? (Vector2)go.transform.position : fallback;
         }
 
         protected override void Refresh()
@@ -143,6 +182,8 @@ namespace Omut.UI
                 BuildZones();
 
             UpdateMarkers();
+            RefreshObjectiveMarker();
+            nextObjectiveRefresh = Time.unscaledTime + 0.4f;
         }
 
         private void UpdateMarkers()
@@ -156,6 +197,45 @@ namespace Omut.UI
             boatMarker.anchoredPosition = ToMap(dock.Boat.transform.position);
             heroMarker.gameObject.SetActive(onFoot);
             heroMarker.anchoredPosition = ToMap(dock.Walker.transform.position);
+
+            if (bossMarker != null)
+            {
+                GameSession session = GameSession.Instance;
+                BossEncounter boss = BossEncounter.Instance;
+                bool showBoss = boss != null && session != null
+                                && session.HasFlag(DockChest.BossFlag) && !session.HasFlag(BossEncounter.FinaleFlag);
+                bossMarker.gameObject.SetActive(showBoss);
+                if (showBoss)
+                    bossMarker.anchoredPosition = ToMap(boss.transform.position);
+            }
+        }
+
+        private void RefreshObjectiveMarker()
+        {
+            if (objectiveMarker == null)
+                return;
+
+            Vector2? target = null;
+            List<Objective> list = Objectives.Current();
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].target.HasValue)
+                {
+                    target = list[i].target.Value;
+                    break;
+                }
+            }
+
+            if (target.HasValue && bossMarker != null && bossMarker.gameObject.activeSelf)
+            {
+                BossEncounter boss = BossEncounter.Instance;
+                if (boss != null && Vector2.Distance(target.Value, boss.transform.position) < 0.5f)
+                    target = null;
+            }
+
+            objectiveMarker.gameObject.SetActive(target.HasValue);
+            if (target.HasValue)
+                objectiveMarker.anchoredPosition = ToMap(target.Value);
         }
 
         protected override void Update()
@@ -164,6 +244,11 @@ namespace Omut.UI
             if (IsOpen)
             {
                 UpdateMarkers();
+                if (Time.unscaledTime >= nextObjectiveRefresh)
+                {
+                    RefreshObjectiveMarker();
+                    nextObjectiveRefresh = Time.unscaledTime + 0.4f;
+                }
 
                 // Плавная анимация сжатия-растяжки для маркера игрока на карте.
                 Vector3 scale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 2.5f));

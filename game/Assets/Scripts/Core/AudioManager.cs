@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Omut.Player;
 using Omut.World;
 using UnityEngine;
 
@@ -35,6 +36,8 @@ namespace Omut.Core
         private AudioSource sfx;
         private AudioSource voice;
         private AudioSource loop;
+        private AudioSource ambient;
+        private AudioSource motor;
         private string loopId;
         private bool nightPlaying;
         private float crossfade = 1f;
@@ -50,6 +53,8 @@ namespace Omut.Core
             sfx = CreateSource(false);
             voice = CreateSource(false);
             loop = CreateSource(true);
+            ambient = CreateSource(true);
+            motor = CreateSource(true);
 
             foreach (NamedClip named in clips)
             {
@@ -229,6 +234,49 @@ namespace Omut.Core
             AudioClip target = nightPlaying ? nightMusic : dayMusic;
             SetMusicVolume(musicA, musicA.clip == target);
             SetMusicVolume(musicB, musicB.clip == target);
+
+            UpdateEnvironmentLoops();
+        }
+
+        private void UpdateEnvironmentLoops()
+        {
+            GameManager game = GameManager.Instance;
+            bool inGame = (game == null || game.CurrentState != GameState.Menu) && Time.timeScale > 0f;
+
+            if (ambient != null)
+            {
+                if (inGame && ambient.clip == null)
+                    ambient.clip = Clip("ambient_lake");
+                float targetAmbient = inGame
+                    ? SfxVolume * (WeatherController.IsRaining ? 0.36f : 0.22f)
+                    : 0f;
+                ambient.volume = Mathf.MoveTowards(ambient.volume, targetAmbient, Time.unscaledDeltaTime * 0.6f);
+                if (ambient.volume > 0.002f && !ambient.isPlaying && ambient.clip != null)
+                    ambient.Play();
+                else if (ambient.volume <= 0.002f && ambient.isPlaying)
+                    ambient.Pause();
+            }
+
+            if (motor != null)
+            {
+                if (inGame && motor.clip == null)
+                    motor.clip = Clip("boat_motor");
+
+                float speed = 0f;
+                DockingZone dock = DockingZone.Instance;
+                if (inGame && !PlayerWalker.OnFoot && dock != null && dock.Boat != null)
+                    speed = dock.Boat.Velocity.magnitude;
+
+                bool moving = speed > 0.15f;
+                float normSpeed = Mathf.Clamp01(speed / 6f);
+                float targetMotorVol = moving ? SfxVolume * Mathf.Lerp(0.06f, 0.30f, normSpeed) : 0f;
+                motor.volume = Mathf.MoveTowards(motor.volume, targetMotorVol, Time.unscaledDeltaTime * 1.4f);
+                motor.pitch = Mathf.Lerp(0.84f, 1.32f, normSpeed);
+                if (motor.volume > 0.002f && !motor.isPlaying && motor.clip != null)
+                    motor.Play();
+                else if (motor.volume <= 0.002f && motor.isPlaying)
+                    motor.Pause();
+            }
         }
 
         private void SetMusicVolume(AudioSource source, bool isTarget)

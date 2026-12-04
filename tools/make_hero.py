@@ -7,7 +7,7 @@ from PIL import Image
 SRC = "design/export/characters/hero_simon/hero_simon_"
 DST = "game/Assets/Art/Characters"
 FRAMES = ["down_idle", "down_walk_01", "down_walk_02", "side_idle", "side_walk_01", "side_walk_02",
-          "up_idle", "up_walk_01", "up_walk_02"]
+          "side_walk_03", "side_walk_04", "up_idle", "up_walk_01", "up_walk_02"]
 
 
 def main():

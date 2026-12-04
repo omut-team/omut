@@ -27,7 +27,7 @@ namespace Omut.Player
         public Vector2 lanternPosUpRight = new Vector2(0.61f, 1.12f);
         public Vector2 lanternPosDownRight = new Vector2(0.61f, 0.48f);
 
-        [Header("Цена у Михалыча (этап 14)")]
+        [Header("Цена у Михалыча")]
         [Min(0)] public int price;
         [Min(0)] public int scrapPrice;
 
@@ -41,15 +41,15 @@ namespace Omut.Player
         [Tooltip("Торможение: на сколько падает скорость за секунду, когда отпустили WASD (инерция)")]
         [Min(0f)] public float deceleration = 2f;
 
-        [Header("Прочность (этап 14)")]
+        [Header("Прочность")]
         [Tooltip("Сколько ударов о коряги выдержит лодка")]
         [Min(1)] public int durability = 2;
 
-        [Header("Трюм (этап 9)")]
+        [Header("Трюм")]
         [Min(1)] public int holdWidth = 4;
         [Min(1)] public int holdHeight = 5;
 
-        [Header("Ночь (этапы 17-19)")]
+        [Header("Ночь")]
         [Tooltip("Радиус света фонаря, клеток")]
         [Min(0f)] public float lightRadius = 2f;
 

@@ -10,10 +10,10 @@ using UnityEngine.UI;
 namespace Omut.UI
 {
     // Журнал рыбака (J): 14 карточек, счётчик "N из 14", описание выбранной рыбы.
-    // Вкладка "Дневник" для страниц дневника деда (этап 20).
+    // Вкладка "Дневник" для страниц дневника деда.
     public class JournalUI : GameWindow
     {
-        // Текст вкладки "Дневник". Подставляет дневник (этап 20).
+        // Текст вкладки "Дневник". Подставляет дневник.
         public static System.Func<string> DiaryText = () => "Страниц дневника пока нет.\nОни лежат в сундучках на дне у рифа.";
 
         private const int Columns = 7;
@@ -146,7 +146,10 @@ namespace Omut.UI
             {
                 sb.Append($"<b>{fish.journalNumber}. {fish.displayName}</b>   ({FishData.RarityName(fish.rarity)})\n");
                 sb.Append(fish.description).Append('\n');
-                sb.Append($"Поймано: {entry.count} шт., рекорд {entry.bestWeight:0.00} кг, впервые в день {entry.firstDay}.\n");
+                string recordPlace = entry.hasBestDetails
+                    ? $" ({ZoneName(entry.bestZone)}, {(entry.bestAtNight ? "ночью" : "днём")})"
+                    : "";
+                sb.Append($"Поймано: {entry.count} шт., рекорд {entry.bestWeight:0.00} кг{recordPlace}, впервые в день {entry.firstDay}.\n");
                 string note = GrandpaNote(fish.id);
                 if (!string.IsNullOrEmpty(note))
                     sb.Append($"<i><color=#7c3a16>Заметка деда: «{note}»</color></i>\n");
@@ -187,6 +190,18 @@ namespace Omut.UI
             }
         }
 
+        public static string ZoneName(ZoneId zone)
+        {
+            switch (zone)
+            {
+                case ZoneId.Dock: return "у причала";
+                case ZoneId.Bay: return "залив";
+                case ZoneId.Pool: return "омут";
+                case ZoneId.Reef: return "риф";
+                default: return zone.ToString();
+            }
+        }
+
         public static string ZoneNames(ZoneMask zones)
         {
             if (zones == ZoneMask.All)
@@ -217,8 +232,11 @@ namespace Omut.UI
             switch (bait)
             {
                 case BaitType.Worm: return "червь";
+                case BaitType.Maggot: return "опарыш";
+                case BaitType.Dough: return "тесто с анисом";
                 case BaitType.Spoon: return "блесна";
                 case BaitType.Phosphor: return "фосфорная блесна";
+                case BaitType.Leech: return "светящаяся пиявка";
                 default: return "любая";
             }
         }

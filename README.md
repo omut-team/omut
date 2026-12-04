@@ -111,7 +111,7 @@ docker compose up --build
 |---|---|
 | [docs/RUN.md](docs/RUN.md) | Запуск игры, управление, прохождение, тесты, сборка `.exe` |
 | [docs/TZ.md](docs/TZ.md) | Техническое задание под актуальную версию игры |
-| [docs/PLAN.md](docs/PLAN.md) | Устройство игры и выполненные этапы (0.1–1.0) |
+| [docs/PLAN.md](docs/PLAN.md) | Устройство игры и ключевые механики |
 | [docs/tests/README.md](docs/tests/README.md) | Чек-лист ручных тест-кейсов |
 | [docs/texts/](docs/texts/) | Все диалоги, задания, описания рыб, дневник и финал |
 | [docs/TEAM.md](docs/TEAM.md) | Команда и зоны ответственности |

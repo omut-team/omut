@@ -75,7 +75,7 @@ namespace Omut.EditorTools
             Debug.Log("[OmutDataBuilder] Данные игры готовы: рыб " + db.fish.Count);
         }
 
-        // Остальные данные добавляются на следующих этапах (partial-методы в других файлах).
+        // Остальные данные подключаются в других файлах (partial-методы).
         static partial void BuildMore(GameDatabase db, bool overwrite);
 
         // ---------- рыбы (таблица из docs/PLAN.md) ----------

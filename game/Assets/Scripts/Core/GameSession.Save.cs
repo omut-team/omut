@@ -60,7 +60,22 @@ namespace Omut.Core
             SaveGame();
         }
 
-        private void OnNewDayAutoSave(int day) => AutoSave("утро");
+        private void OnNewDayAutoSave(int day)
+        {
+            int caughtYesterday = Mathf.Max(0, TotalCaught - dayStartCaught);
+            int earnedYesterday = Mathf.Max(0, Wallet.TotalEarned - dayStartEarned);
+            dayStartCaught = TotalCaught;
+            dayStartEarned = Wallet.TotalEarned;
+
+            AutoSave("утро");
+            if (day > 1)
+            {
+                string summary = caughtYesterday > 0 || earnedYesterday > 0
+                    ? $"Утро {day}-го дня: вчера поймано {caughtYesterday} шт., заработано {earnedYesterday} мон."
+                    : $"Утро {day}-го дня. Спокойной воды!";
+                Notifications.Show(summary, UiFactory.Theme.Gold);
+            }
+        }
 
         private void OnDockAutoSave(bool onShore)
         {
@@ -108,6 +123,8 @@ namespace Omut.Core
             data.boatId = CurrentBoat != null ? CurrentBoat.name : "Barkas";
             data.journal = Journal.ToList();
             data.totalCaught = TotalCaught;
+            data.dayStartCaught = dayStartCaught;
+            data.dayStartEarned = dayStartEarned;
 
             foreach (GridItem item in Hold.Items)
             {
@@ -170,6 +187,16 @@ namespace Omut.Core
 
             Journal.Load(data.journal);
             TotalCaught = data.totalCaught;
+            if (data.day > 1 && data.dayStartCaught == 0 && data.dayStartEarned == 0 && (data.totalCaught > 0 || data.totalEarned > 0))
+            {
+                dayStartCaught = data.totalCaught;
+                dayStartEarned = data.totalEarned;
+            }
+            else
+            {
+                dayStartCaught = data.dayStartCaught;
+                dayStartEarned = data.dayStartEarned;
+            }
 
             foreach (SavedItem saved in data.hold ?? new List<SavedItem>())
             {

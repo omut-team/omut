@@ -188,5 +188,27 @@ namespace Omut.Tests
             Assert.AreEqual(FishTime.Dusk, FishData.ToFishTime(DayPhase.Evening));
             Assert.AreEqual(FishTime.Night, FishData.ToFishTime(DayPhase.Night));
         }
+
+        [Test]
+        public void PickTwinSlot_RespectsChestAllowedFlag()
+        {
+            FishData boot = Make("boot", Rarity.Common, FishTime.Always, ZoneMask.Reef, BaitType.Any);
+            boot.journalNumber = 0;
+            boot.isJunk = true;
+            var selector = new FishSelector(new List<FishData> { chest, boot }, 13);
+
+            var disallowed = new CastConditions(ZoneId.Reef, DayPhase.Night, BaitType.Worm, 3f, false, false);
+            Assert.IsNull(selector.PickTwinSlot(disallowed));
+
+            var allowed = new CastConditions(ZoneId.Reef, DayPhase.Night, BaitType.Worm, 3f, false, true);
+            FishData picked = null;
+            for (int i = 0; i < 40; i++)
+            {
+                picked = selector.PickTwinSlot(allowed);
+                if (picked == chest)
+                    break;
+            }
+            Assert.AreEqual(chest, picked);
+        }
     }
 }

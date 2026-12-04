@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 namespace Omut.Player
 {
     // Фонарь на лодке (F). Светит на радиус из BoatData.lightRadius, тратит керосин из GameSession.
-    // Без фонаря ночью видно меньше 1 клетки и быстро растёт паника (этап 18).
+    // Без фонаря ночью видно меньше 1 клетки и быстро растёт паника.
     public class Lantern : MonoBehaviour
     {
         public static Lantern Instance { get; private set; }
@@ -186,17 +186,21 @@ namespace Omut.Player
             if (walkerLight != null)
             {
                 // На берегу: в темноте немного видно и так, с фонарём в руке свет шире и мерцает.
-                walkerLight.enabled = PlayerWalker.OnFoot && (dark || glow > 0.01f);
-                walkerLight.pointLightOuterRadius = Mathf.Lerp(2.2f, 4f, glow);
-                walkerLight.intensity = Mathf.Lerp(dark ? 0.7f : 0f, 1f * flicker, glow);
-                if (handGlow != null)
+                bool walkerLit = PlayerWalker.OnFoot && (dark || glow > 0.01f);
+                walkerLight.enabled = walkerLit;
+                if (walkerLit)
                 {
-                    // Огонёк там, где фонарь в руке (рука зависит от того, куда смотрит Сымон).
-                    PlayerWalker walker = PlayerWalker.Instance;
-                    if (walker != null)
+                    walkerLight.pointLightOuterRadius = Mathf.Lerp(2.2f, 4f, glow);
+                    walkerLight.intensity = Mathf.Lerp(dark ? 0.7f : 0f, 1f * flicker, glow);
+                    if (handGlow != null)
                     {
-                        HeldItemView.Place(walker.Facing, true, out Vector2 hand, out _, out _);
-                        handGlow.transform.position = (Vector2)walker.transform.position + hand;
+                        // Огонёк там, где фонарь в руке (рука зависит от того, куда смотрит Сымон).
+                        PlayerWalker walker = PlayerWalker.Instance;
+                        if (walker != null)
+                        {
+                            HeldItemView.Place(walker.Facing, true, out Vector2 hand, out _, out _);
+                            handGlow.transform.position = (Vector2)walker.transform.position + hand;
+                        }
                     }
                 }
             }

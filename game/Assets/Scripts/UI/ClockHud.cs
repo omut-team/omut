@@ -22,7 +22,10 @@ namespace Omut.UI
         [Min(0f)] [SerializeField] private float messageSeconds = 4f;
 
         private float messageTimer;
-        private string lastShown;
+        private int lastClockKey = -1;
+        private DayPhase lastPhase = (DayPhase)(-1);
+        private string lastZoneName;
+        private bool lastInMenu;
 
         private void Awake()
         {
@@ -49,13 +52,19 @@ namespace Omut.UI
             DayNightCycle cycle = DayNightCycle.Instance;
             bool inMenu = GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Menu;
             string zoneName = ZoneTracker.Current != null ? ZoneTracker.Current.DisplayName : "";
-            string text = cycle == null || inMenu ? "" : FormatClockWithZone(cycle.Clock, zoneName);
+            int clockKey = cycle != null ? cycle.Clock.Day * 1440 + (int)cycle.Clock.Minutes : -1;
+            DayPhase phase = cycle != null ? cycle.Clock.Phase : DayPhase.Day;
 
-            // Обновляем текст только когда он поменялся, чтобы не пересобирать UI каждый кадр.
-            if (text != lastShown)
+            // Форматируем строку и обновляем текст только при изменении минуты, фазы, зоны или меню.
+            if (clockKey != lastClockKey || phase != lastPhase || zoneName != lastZoneName || inMenu != lastInMenu)
             {
+                lastClockKey = clockKey;
+                lastPhase = phase;
+                lastZoneName = zoneName;
+                lastInMenu = inMenu;
+
+                string text = cycle == null || inMenu ? "" : FormatClockWithZone(cycle.Clock, zoneName);
                 clockText.text = text;
-                lastShown = text;
                 if (clockPanel != null)
                     clockPanel.gameObject.SetActive(text.Length > 0);
             }

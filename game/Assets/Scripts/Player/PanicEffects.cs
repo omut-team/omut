@@ -78,7 +78,8 @@ namespace Omut.Player
             if (session.Panic.Level >= 1)
                 PlayScaryEffects();
 
-            FadeSilhouettes();
+            if (silhouettes.Count > 0)
+                FadeSilhouettes();
         }
 
         public static PanicConditions CurrentConditions(GameSession session)

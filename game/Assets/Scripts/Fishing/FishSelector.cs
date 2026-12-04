@@ -32,6 +32,9 @@ namespace Omut.Fishing
     {
         private readonly IReadOnlyList<FishData> allFish;
         private readonly Random random;
+        private readonly List<FishData> candidatesBuffer = new List<FishData>(16);
+        private readonly List<FishData> realFishBuffer = new List<FishData>(12);
+        private readonly List<FishData> junkBuffer = new List<FishData>(8);
 
         public FishSelector(IReadOnlyList<FishData> allFish, int? seed = null)
         {
@@ -82,30 +85,48 @@ namespace Omut.Fishing
         public List<FishData> Candidates(CastConditions c)
         {
             var list = new List<FishData>();
-            foreach (FishData fish in allFish)
+            FillCandidates(c, list);
+            return list;
+        }
+
+        private void FillCandidates(CastConditions c, List<FishData> list)
+        {
+            list.Clear();
+            if (allFish == null)
+                return;
+
+            for (int i = 0; i < allFish.Count; i++)
             {
+                FishData fish = allFish[i];
                 if (Fits(fish, c))
                     list.Add(fish);
             }
+        }
 
-            return list;
+        private static bool HasRealFish(List<FishData> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (IsRealFish(list[i]))
+                    return true;
+            return false;
         }
 
         // Кто клюнет. null = на эту наживку здесь сейчас никто не клюёт.
         public FishData Pick(CastConditions c)
         {
-            List<FishData> candidates = Candidates(c);
+            FillCandidates(c, candidatesBuffer);
 
             // Мусор и железо цепляются только как попутный улов: если настоящая рыба здесь
             // на эту наживку не клюёт, не клюёт ничего, и игрок видит подсказку сменить наживку или место.
             // (Раньше в омуте на червя ловились одни сапоги и железо, и подсказки не было.)
-            if (!candidates.Exists(IsRealFish))
+            if (!HasRealFish(candidatesBuffer))
                 return null;
 
             // Мусор и железо вместе не больше ExtraShare от всего клёва, даже где рыбы мало (омут в сумерках).
             float fishTotal = 0f, extraTotal = 0f;
-            foreach (FishData fish in candidates)
+            for (int i = 0; i < candidatesBuffer.Count; i++)
             {
+                FishData fish = candidatesBuffer[i];
                 if (IsRealFish(fish)) fishTotal += Weight(fish, c.inSpot);
                 else extraTotal += Weight(fish, c.inSpot);
             }
@@ -117,14 +138,15 @@ namespace Omut.Fishing
                 return null;
 
             double roll = random.NextDouble() * total;
-            foreach (FishData fish in candidates)
+            for (int i = 0; i < candidatesBuffer.Count; i++)
             {
+                FishData fish = candidatesBuffer[i];
                 roll -= Weight(fish, c.inSpot) * (IsRealFish(fish) ? 1f : extraScale);
                 if (roll <= 0)
                     return fish;
             }
 
-            return candidates[candidates.Count - 1];
+            return candidatesBuffer[candidatesBuffer.Count - 1];
         }
 
         public const float TwinJunkChance = 0.30f;
@@ -132,51 +154,54 @@ namespace Omut.Fishing
         // Выбор одного слота для двупоплавочной удочки: независимо выпадает рыба или мусор (рыба+рыба, рыба+мусор, мусор+мусор).
         public FishData PickTwinSlot(CastConditions c)
         {
-            List<FishData> candidates = Candidates(c);
-            if (!candidates.Exists(IsRealFish))
+            FillCandidates(c, candidatesBuffer);
+            if (!HasRealFish(candidatesBuffer))
                 return null;
 
-            var realFish = new List<FishData>();
-            var junk = new List<FishData>();
+            realFishBuffer.Clear();
+            junkBuffer.Clear();
             float fishTotal = 0f;
 
-            foreach (FishData item in candidates)
+            for (int i = 0; i < candidatesBuffer.Count; i++)
             {
+                FishData item = candidatesBuffer[i];
                 if (IsRealFish(item))
                 {
-                    realFish.Add(item);
+                    realFishBuffer.Add(item);
                     fishTotal += Weight(item, c.inSpot);
                 }
                 else if (item.isJunk)
                 {
-                    junk.Add(item);
+                    junkBuffer.Add(item);
                 }
             }
 
-            if (junk.Count == 0 && allFish != null)
+            if (junkBuffer.Count == 0 && allFish != null)
             {
-                foreach (FishData item in allFish)
+                for (int i = 0; i < allFish.Count; i++)
                 {
+                    FishData item = allFish[i];
                     if (item != null && item.isJunk)
-                        junk.Add(item);
+                        junkBuffer.Add(item);
                 }
             }
 
-            if (junk.Count > 0 && random.NextDouble() < TwinJunkChance)
-                return junk[random.Next(junk.Count)];
+            if (junkBuffer.Count > 0 && random.NextDouble() < TwinJunkChance)
+                return junkBuffer[random.Next(junkBuffer.Count)];
 
-            if (fishTotal <= 0f || realFish.Count == 0)
-                return candidates[random.Next(candidates.Count)];
+            if (fishTotal <= 0f || realFishBuffer.Count == 0)
+                return candidatesBuffer[random.Next(candidatesBuffer.Count)];
 
             double roll = random.NextDouble() * fishTotal;
-            foreach (FishData item in realFish)
+            for (int i = 0; i < realFishBuffer.Count; i++)
             {
+                FishData item = realFishBuffer[i];
                 roll -= Weight(item, c.inSpot);
                 if (roll <= 0)
                     return item;
             }
 
-            return realFish[realFish.Count - 1];
+            return realFishBuffer[realFishBuffer.Count - 1];
         }
 
         // Вес пойманной рыбы. Крупные попадаются реже (квадрат случайного числа).

@@ -17,6 +17,7 @@ namespace Omut.Player
         [SerializeField] private SpriteRenderer sprite;
 
         private float safeUntil;
+        private bool wasBlinking;
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
@@ -48,6 +49,9 @@ namespace Omut.Player
 
             // Мигаем после удара.
             bool blinking = Time.time < safeUntil;
+            if (!blinking && !wasBlinking)
+                return;
+            wasBlinking = blinking;
             sprite.color = blinking && Mathf.Repeat(Time.time * 10f, 1f) > 0.5f ? new Color(1f, 0.6f, 0.6f) : Color.white;
         }
 

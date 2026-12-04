@@ -78,6 +78,8 @@ namespace Omut.EditorTools
             // Вид 45°: у стоящих объектов точка опоры внизу, по ней идёт сортировка по Y.
             if (StandsOnGround(file))
             {
+                if (file.StartsWith("hero_"))
+                    settings.spriteMeshType = SpriteMeshType.FullRect;
                 settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
                 settings.spritePivot = new Vector2(0.5f, 0f);
             }
@@ -173,8 +175,11 @@ namespace Omut.EditorTools
                 }
                 else if (StandsOnGround(file))
                 {
-                    if (settings.spriteAlignment == (int)SpriteAlignment.BottomCenter)
+                    bool needFullRect = file.StartsWith("hero_") && settings.spriteMeshType != SpriteMeshType.FullRect;
+                    if (settings.spriteAlignment == (int)SpriteAlignment.BottomCenter && !needFullRect)
                         continue;
+                    if (file.StartsWith("hero_"))
+                        settings.spriteMeshType = SpriteMeshType.FullRect;
                     settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
                     settings.spritePivot = new Vector2(0.5f, 0f);
                 }

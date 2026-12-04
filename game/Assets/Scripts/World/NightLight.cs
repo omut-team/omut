@@ -4,7 +4,7 @@ using UnityEngine.Rendering.Universal;
 namespace Omut.World
 {
     // Свет, который горит только вечером и ночью: маяк, окна хаты, лампа в гараже.
-    // Маяк ещё и делает безопасную зону: рядом с ним падает паника (этап 18).
+    // Маяк ещё и делает безопасную зону: рядом с ним падает паника.
     [RequireComponent(typeof(Light2D))]
     public class NightLight : MonoBehaviour
     {

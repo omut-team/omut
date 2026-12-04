@@ -189,5 +189,29 @@ namespace Omut.Tests
             Assert.AreEqual(1, loaded.Progress(q1, new Context()));
             Assert.AreEqual(QuestState.Active, loaded.StateOf(deliver));
         }
+
+        [Test]
+        public void ZeroAllocHelpers_MatchStateQueries()
+        {
+            q1.giver = NpcId.Taras;
+            q2.giver = NpcId.Taras;
+            deliver.giver = NpcId.Mikhalych;
+
+            QuestManager m = Manager();
+            var ctx = new Context();
+
+            Assert.IsTrue(m.HasAvailableFor(NpcId.Taras));
+            Assert.IsTrue(m.HasAvailableFor(NpcId.Mikhalych));
+            Assert.IsFalse(m.HasAvailableFor(NpcId.Yazep));
+            Assert.IsFalse(m.HasCompleteFor(NpcId.Taras, ctx));
+
+            m.Accept(q1);
+            Assert.IsFalse(m.HasAvailableFor(NpcId.Taras)); // q2 locked behind q1
+            m.OnFishCaught(Catch(crucian));
+            m.OnFishCaught(Catch(crucian));
+            Assert.IsFalse(m.HasCompleteFor(NpcId.Taras, ctx));
+            m.OnFishCaught(Catch(crucian));
+            Assert.IsTrue(m.HasCompleteFor(NpcId.Taras, ctx));
+        }
     }
 }

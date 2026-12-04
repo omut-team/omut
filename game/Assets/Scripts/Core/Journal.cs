@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Omut.Fishing;
+using Omut.World;
 
 namespace Omut.Core
 {
-    // Одна запись журнала: сколько раз поймана рыба и самый большой вес.
+    // Одна запись журнала: сколько раз поймана рыба, самый большой вес и место рекорда.
     [Serializable]
     public class JournalEntry
     {
@@ -12,6 +13,9 @@ namespace Omut.Core
         public int count;
         public float bestWeight;
         public int firstDay;
+        public ZoneId bestZone;
+        public bool bestAtNight;
+        public bool hasBestDetails;
     }
 
     // Журнал рыбака: какие виды уже пойманы. Цель игры: 14 из 14.
@@ -46,7 +50,12 @@ namespace Omut.Core
 
             entry.count++;
             if (info.weight > entry.bestWeight)
+            {
                 entry.bestWeight = info.weight;
+                entry.bestZone = info.zone;
+                entry.bestAtNight = info.caughtAtNight;
+                entry.hasBestDetails = true;
+            }
 
             Updated?.Invoke(entry, isNew);
             return isNew;

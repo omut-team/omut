@@ -176,5 +176,38 @@ namespace Omut.Tests
 
             Assert.AreEqual(40, grid.TotalPrice);
         }
+
+        [Test]
+        public void CountOf_CountsMatchingFishIds()
+        {
+            var grid = new InventoryGrid(4, 5);
+            grid.TryAdd(Catch(1, 1, false, "crucian"));
+            grid.TryAdd(Catch(1, 1, false, "pike"));
+            grid.TryAdd(Catch(1, 1, true, "crucian"));
+
+            Assert.AreEqual(2, grid.CountOf("crucian"));
+            Assert.AreEqual(1, grid.CountOf("pike"));
+            Assert.AreEqual(0, grid.CountOf("scrap"));
+        }
+
+        [Test]
+        public void AutoPack_DefragmentsGridWithoutLosingItems()
+        {
+            var grid = new InventoryGrid(4, 4);
+            GridItem a = grid.TryAdd(Catch(2, 1, false, "bream"));
+            GridItem b = grid.TryAdd(Catch(2, 1, false, "bream"));
+            GridItem c = grid.TryAdd(Catch(1, 1, false, "crucian"));
+            // Разнесём предметы в разные углы сетки.
+            Assert.IsTrue(grid.TryMove(b, new Vector2Int(2, 1), false));
+            Assert.IsTrue(grid.TryMove(c, new Vector2Int(1, 2), false));
+
+            // Крупная рыба 3x3 не помещается из-за разбросанных мелких.
+            Assert.IsNull(grid.TryAdd(Catch(3, 3, false, "catfish")));
+
+            Assert.IsTrue(grid.AutoPack());
+            Assert.AreEqual(3, grid.Count);
+            // После плотной укладки 3x3 спокойно находит место в свободном блоке.
+            Assert.IsNotNull(grid.TryAdd(Catch(3, 3, false, "catfish")));
+        }
     }
 }

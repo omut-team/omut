@@ -14,7 +14,7 @@ namespace Omut.Core
         {
             "bell", "splash", "cast", "bite", "hook", "caught", "line_break", "coins", "hit", "quest",
             "whisper", "drink", "lantern", "chest", "faint", "click", "repair", "fish_splash", "reel",
-            "hold_open", "sack", "slot", "heartbeat"
+            "hold_open", "sack", "slot", "heartbeat", "ambient_lake", "boat_motor"
         };
 
         public static AudioClip Create(string id)
@@ -56,6 +56,8 @@ namespace Omut.Core
                 case "sack": return Noise(0.28f, random, t => Mathf.Sin(t / 0.28f * Mathf.PI) * 0.4f * (0.8f + 0.2f * Mathf.Sin(t * 40f)), 0.65f);
                 case "slot": return Tone(0.06f, t => 800f - 300f * t, t => Decay(t, 0.06f, 12f) * 0.35f);
                 case "heartbeat": return Tone(0.42f, t => 52f - 12f * t, t => (Mathf.Repeat(t, 0.21f) < 0.12f ? Mathf.Sin(Mathf.Repeat(t, 0.21f) / 0.12f * Mathf.PI) * 0.65f : 0f));
+                case "ambient_lake": return LakeAmbient(4f, random);
+                case "boat_motor": return BoatMotor(1f);
                 default: return null;
             }
         }
@@ -192,6 +194,50 @@ namespace Omut.Core
                 for (int p = 0; p < partials.Length; p++)
                     sample += Mathf.Sin(2f * Mathf.PI * baseFrequency * partials[p] * t) * levels[p] * Mathf.Exp(-t * (0.8f + p * 0.6f));
                 data[i] = sample * Mathf.Clamp01(t / 0.005f) * 0.8f;
+            }
+
+            return data;
+        }
+
+        // Спокойный плеск воды и лёгкий ветерок на озере (зациклен).
+        private static float[] LakeAmbient(float seconds, System.Random random)
+        {
+            var data = new float[(int)(seconds * Rate)];
+            float lp = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float white = (float)random.NextDouble() * 2f - 1f;
+                lp = Mathf.Lerp(white, lp, 0.96f);
+                float lap = 0.08f + 0.06f * Mathf.Sin(2f * Mathf.PI * 0.5f * t);
+                data[i] = Mathf.Clamp(lp * lap * 1.4f, -0.95f, 0.95f);
+            }
+
+            // Плавная сшивка краёв петли, чтобы переход при зацикливании был незаметен.
+            int blend = Mathf.Min(Rate / 8, data.Length / 4);
+            for (int i = 0; i < blend; i++)
+            {
+                float k = (float)i / blend;
+                int tail = data.Length - blend + i;
+                float mixed = Mathf.Lerp(data[tail], data[i], k);
+                data[i] = mixed;
+            }
+
+            return data;
+        }
+
+        // Мягкое тарахтение подвесного мотора деревянной лодки (целые периоды за 1 сек).
+        private static float[] BoatMotor(float seconds)
+        {
+            var data = new float[(int)(seconds * Rate)];
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float tone = 0.50f * Mathf.Sin(2f * Mathf.PI * 36f * t)
+                           + 0.28f * Mathf.Sin(2f * Mathf.PI * 72f * t)
+                           + 0.14f * Mathf.Sin(2f * Mathf.PI * 108f * t);
+                float chug = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 12f * t);
+                data[i] = Mathf.Clamp(tone * chug * 0.26f, -0.95f, 0.95f);
             }
 
             return data;

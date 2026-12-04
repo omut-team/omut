@@ -82,6 +82,16 @@ namespace Omut.UI
             loreText.text = lb.ToString();
         }
 
-        public static string GiverName(NpcId id) => id == NpcId.Taras ? "Тарас" : "Михалыч";
+        public static string GiverName(NpcId id)
+        {
+            switch (id)
+            {
+                case NpcId.Taras: return "Тарас";
+                case NpcId.Mikhalych: return "Михалыч";
+                case NpcId.Yadviga: return "Ядвига";
+                case NpcId.Yazep: return "Язэп";
+                default: return id.ToString();
+            }
+        }
     }
 }
