@@ -1,0 +1,8 @@
+**
+!server/
+!server/Omut.Api/
+!server/Omut.Api/**
+server/Omut.Api/bin/
+server/Omut.Api/obj/
+!web/
+!web/index.html

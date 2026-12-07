@@ -4,15 +4,45 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Omut.Api;
 using Omut.Api.Models;
 using Omut.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+if (int.TryParse(builder.Configuration["PORT"], out int port))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // База: PostgreSQL по строке подключения, в автотестах (Database:Provider = InMemory) база в памяти.
 string? connection = builder.Configuration.GetConnectionString("Default");
+bool requirePostgres = builder.Configuration.GetValue<bool>("Hosting:RequirePostgres");
+if (requirePostgres && string.IsNullOrWhiteSpace(connection))
+{
+    string? databaseUrl = builder.Configuration["DATABASE_URL"] ?? builder.Configuration["POSTGRES_URL"];
+    if (!Uri.TryCreate(databaseUrl, UriKind.Absolute, out Uri? uri) ||
+        (uri.Scheme != "postgresql" && uri.Scheme != "postgres"))
+        throw new InvalidOperationException("Set a PostgreSQL connection for the hosted server.");
+
+    string[] credentials = uri.UserInfo.Split(':', 2);
+    if (credentials.Length != 2 || string.IsNullOrEmpty(uri.Host) || uri.AbsolutePath.Length < 2)
+        throw new InvalidOperationException("The PostgreSQL URL must include a database and credentials.");
+
+    connection = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = Uri.UnescapeDataString(uri.AbsolutePath[1..]),
+        Username = Uri.UnescapeDataString(credentials[0]),
+        Password = Uri.UnescapeDataString(credentials[1]),
+        SslMode = builder.Configuration.GetValue("PGSSLMODE", SslMode.VerifyFull),
+        MaxPoolSize = 10
+    }.ConnectionString;
+}
+
 bool inMemory = builder.Configuration["Database:Provider"] == "InMemory" || string.IsNullOrEmpty(connection);
+if (requirePostgres && (inMemory || (builder.Configuration["Jwt:Key"]?.Length ?? 0) < 32))
+    throw new InvalidOperationException("The hosted server requires PostgreSQL and a JWT signing key of at least 32 characters.");
+
 builder.Services.AddDbContext<OmutDb>(options =>
 {
     if (inMemory)
@@ -41,6 +71,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
+if (Directory.Exists(app.Environment.WebRootPath))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
