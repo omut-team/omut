@@ -44,7 +44,7 @@
   <p>Доска трофеев рыбаков Тихих Вирок. Колокол бьёт в 20:00.</p>
 </header>
 <main>
-  <div class="status" id="status">Проверяю сервер...</div>
+  <div class="status" id="status">Онлайн-рекорды временно недоступны. Сервер игры пока не подключён.</div>
 
   <section class="stats">
     <div class="stat"><b id="sPlayers">0</b><span>рыбаков</span></div>
@@ -131,7 +131,7 @@
 
   async function load() {
     if (!apiBase) {
-      status.textContent = 'Онлайн-рекорды временно недоступны. Сервер игры пока не подключён.';
+      $('status').textContent = 'Онлайн-рекорды временно недоступны. Сервер игры пока не подключён.';
       return;
     }
     try {
