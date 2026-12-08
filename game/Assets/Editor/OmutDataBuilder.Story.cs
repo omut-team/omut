@@ -7,7 +7,7 @@ using UnityEditor;
 namespace Omut.EditorTools
 {
     // Сюжет: диалоги, задания, тайны озера, дневник деда, финал.
-    // Черновые тексты (docs/texts/*.md). Сарина правит там, а сюда переносим.
+    // Тексты зафиксированы в docs/texts/*.md.
     public static partial class OmutDataBuilder
     {
         static partial void BuildMore(GameDatabase db, bool overwrite)
@@ -61,6 +61,10 @@ namespace Omut.EditorTools
                     QuestGoal.EarnMoney, "", 1000, 150, BaitType.Worm, 0, "", "q3_scrap",
                     "Баркас для рифа слабоват. Наберёшь тысячу монет, поговорим про «Следопыта». Скину тебе немного.",
                     "Тысяча! Ты серьёзный рыбак. Держи премию, на катер пригодится.", overwrite),
+                Quest("q6_yadviga_bream", "Уха для соседки", NpcId.Yadviga, "Принести Ядвиге 2 лещей. Залив или омут, на червя.",
+                    QuestGoal.DeliverFish, "bream", 2, 110, BaitType.Dough, 4, "", "",
+                    "Ноги уже не те к берегу ходить, Сымон. Поймай мне пару лещей на уху — я тебе наживки замешу и монет дам.",
+                    "Вот спасибо, золотой ты мой! Держи монеты и мякиш — на тесто карась и лещ охотнее идут.", overwrite),
             };
 
             db.notes = new List<NoteData>

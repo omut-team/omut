@@ -20,6 +20,7 @@ namespace Omut.Inventory
         private Text info;
         private Text summary;
         private Button throwButton;
+        private Button packButton;
         private RectTransform confirm;
         private Text confirmText;
 
@@ -66,8 +67,11 @@ namespace Omut.Inventory
             UiFactory.Place(info.rectTransform, new Vector2(0f, 1f), new Vector2(620f, 260f), Vector2.zero);
             info.supportRichText = true;
 
-            throwButton = UiFactory.Button(side, "Выбросить за борт", AskThrowSelected, new Vector2(380f, 60f), 26);
-            UiFactory.Place((RectTransform)throwButton.transform, new Vector2(0f, 1f), new Vector2(380f, 60f), new Vector2(0f, -270f));
+            throwButton = UiFactory.Button(side, "Выбросить за борт", AskThrowSelected, new Vector2(295f, 60f), 22);
+            UiFactory.Place((RectTransform)throwButton.transform, new Vector2(0f, 1f), new Vector2(295f, 60f), new Vector2(0f, -270f));
+
+            packButton = UiFactory.Button(side, "Уложить плотнее", AutoPackHold, new Vector2(295f, 60f), 22);
+            UiFactory.Place((RectTransform)packButton.transform, new Vector2(0f, 1f), new Vector2(295f, 60f), new Vector2(310f, -270f));
 
             summary = UiFactory.Label(side, "", 28, TextAnchor.UpperLeft, UiFactory.Theme.Ink);
             UiFactory.Place(summary.rectTransform, new Vector2(0f, 1f), new Vector2(620f, 160f), new Vector2(0f, -360f));
@@ -217,6 +221,8 @@ namespace Omut.Inventory
         {
             InventoryGrid hold = Hold;
             throwButton.interactable = selected != null;
+            if (packButton != null)
+                packButton.interactable = hold != null && hold.Count > 0;
 
             if (selected != null)
             {
@@ -285,7 +291,23 @@ namespace Omut.Inventory
             Select(item);
         }
 
-        // ---------- выброс за борт ----------
+        // ---------- выброс за борт и укладка ----------
+
+        private void AutoPackHold()
+        {
+            if (Hold == null || Hold.Count == 0)
+                return;
+
+            if (Hold.AutoPack())
+            {
+                GameEvents.RaisePlaySound("slot");
+                Refresh();
+            }
+            else
+            {
+                Notifications.Show("Плотнее уложить не выходит.");
+            }
+        }
 
         private void AskThrowSelected()
         {

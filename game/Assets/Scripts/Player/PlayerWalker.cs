@@ -36,9 +36,14 @@ namespace Omut.Player
         {
             new Vector2(0.22f, 0f), new Vector2(-0.22f, 0f), new Vector2(0f, 0.12f), new Vector2(0f, -0.12f)
         };
+        private static readonly System.Collections.Generic.List<Collider2D> standHits = new System.Collections.Generic.List<Collider2D>(8);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => OnFoot = false;
+        private static void ResetStatics()
+        {
+            OnFoot = false;
+            standHits.Clear();
+        }
 
         private void Awake()
         {
@@ -145,9 +150,29 @@ namespace Omut.Player
 
             walkTime = moving ? walkTime + Time.deltaTime : 0f;
             Sprite[] frames = facing ?? down;
-            int index = moving ? 1 + Mathf.FloorToInt(walkTime * 7f) % 2 : 0;
+            int index = WalkFrameIndex(walkTime, frames != null ? frames.Length : 0, moving, facing == side);
             if (frames != null && frames.Length > index && frames[index] != null)
                 sprite.sprite = frames[index];
+        }
+
+        // Подбор кадра ходьбы: для бокового 4-кадрового цикла [0=покой, 1..4=шаги] крутит все 4 кадра,
+        // а если на старой сцене осталось 3 кадра сбоку — вставляет покой как проходной кадр между шагами.
+        public static int WalkFrameIndex(float walkTime, int frameCount, bool moving, bool isSide)
+        {
+            if (!moving || frameCount <= 1)
+                return 0;
+
+            int walkCount = frameCount - 1;
+            if (walkCount >= 4)
+                return 1 + Mathf.FloorToInt(walkTime * 8.5f) % walkCount;
+
+            if (isSide && walkCount == 2)
+            {
+                int beat = Mathf.FloorToInt(walkTime * 8f) % 4;
+                return beat == 0 ? 1 : (beat == 2 ? 2 : 0);
+            }
+
+            return 1 + Mathf.FloorToInt(walkTime * 7f) % walkCount;
         }
 
         // Можно ли стоять: под ногами земля или мостки, и не упираемся в дом, маяк или NPC.
@@ -163,13 +188,17 @@ namespace Omut.Player
                     return false;
             }
 
-            foreach (Collider2D hit in Physics2D.OverlapCircleAll(point, FeetRadius))
+            int count = Physics2D.OverlapCircle(point, FeetRadius, ContactFilter2D.noFilter, standHits);
+            for (int i = 0; i < count; i++)
             {
-                if (hit.isTrigger || hit.GetComponent<WalkableGround>() != null || hit.GetComponentInParent<BoatController>() != null)
+                Collider2D hit = standHits[i];
+                if (hit == null || hit.isTrigger || hit.GetComponent<WalkableGround>() != null || hit.GetComponentInParent<BoatController>() != null)
                     continue;
+                standHits.Clear();
                 return false;
             }
 
+            standHits.Clear();
             return true;
         }
     }

@@ -1,11 +1,22 @@
-using System.Collections;
 using UnityEngine;
 
 namespace Omut.Player
 {
     // Водный след (кильватерная пена и расходящиеся круги) позади лодки при движении.
+    // Использует фиксированный пул объектов, чтобы не создавать мусор (GC) во время плавания.
     public class BoatWake : MonoBehaviour
     {
+        private const int PoolSize = 12;
+        private const float PuffDuration = 0.75f;
+
+        private struct Puff
+        {
+            public GameObject go;
+            public SpriteRenderer sr;
+            public float age;
+            public bool active;
+        }
+
         [Tooltip("Спрайт кругов на воде (Art/Placeholders/fx_ripple или fx_soft_circle)")]
         [SerializeField] private Sprite wakeSprite;
 
@@ -14,6 +25,8 @@ namespace Omut.Player
 
         private Rigidbody2D body;
         private Vector2 lastSpawnPos;
+        private Puff[] pool;
+        private int nextIndex;
 
         public void Setup(Sprite sprite)
         {
@@ -30,23 +43,53 @@ namespace Omut.Player
             if (wakeSprite == null)
                 wakeSprite = Resources.Load<Sprite>("fx_ripple");
             lastSpawnPos = transform.position;
+            InitPool();
         }
 
-        private void Update()
+        private void OnDestroy()
+        {
+            if (pool == null)
+                return;
+
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (pool[i].go != null)
+                    Destroy(pool[i].go);
+            }
+        }
+
+        private void InitPool()
         {
             if (wakeSprite == null)
                 return;
 
-            if (PlayerWalker.OnFoot)
+            pool = new Puff[PoolSize];
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var go = new GameObject("BoatWakePuff");
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = wakeSprite;
+                sr.sortingOrder = -4; // под корпусом лодки (0), поверх воды (-10)
+                go.SetActive(false);
+                pool[i] = new Puff { go = go, sr = sr };
+            }
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (pool != null)
+                UpdatePool(dt);
+
+            if (wakeSprite == null || PlayerWalker.OnFoot || pool == null)
                 return;
 
             Vector2 velocity = body != null ? body.linearVelocity : Vector2.zero;
-            float speed = velocity.magnitude;
-            if (speed < minSpeed)
+            if (velocity.sqrMagnitude < minSpeed * minSpeed)
                 return;
 
             Vector2 currentPos = transform.position;
-            if (Vector2.Distance(currentPos, lastSpawnPos) >= spawnDistance)
+            if ((currentPos - lastSpawnPos).sqrMagnitude >= spawnDistance * spawnDistance)
             {
                 lastSpawnPos = currentPos;
                 SpawnWake(currentPos, velocity.normalized);
@@ -55,34 +98,39 @@ namespace Omut.Player
 
         private void SpawnWake(Vector2 boatPos, Vector2 moveDir)
         {
-            Vector2 spawnPos = boatPos - moveDir * 0.55f;
-            var go = new GameObject("BoatWakePuff");
-            go.transform.position = spawnPos;
-            go.transform.localScale = Vector3.one * 0.25f;
+            ref Puff puff = ref pool[nextIndex];
+            nextIndex = (nextIndex + 1) % PoolSize;
 
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = wakeSprite;
-            sr.sortingOrder = -4; // под корпусом лодки (0), поверх воды (-10)
-            sr.color = new Color(0.85f, 0.95f, 1f, 0.35f);
-
-            StartCoroutine(AnimateWake(go, sr));
+            puff.active = true;
+            puff.age = 0f;
+            puff.go.transform.position = boatPos - moveDir * 0.55f;
+            puff.go.transform.localScale = new Vector3(0.25f, 0.15f, 1f);
+            puff.sr.color = new Color(0.85f, 0.95f, 1f, 0.35f);
+            puff.go.SetActive(true);
         }
 
-        private IEnumerator AnimateWake(GameObject go, SpriteRenderer sr)
+        private void UpdatePool(float dt)
         {
-            const float duration = 0.75f;
-            for (float t = 0f; t < duration && sr != null; t += Time.deltaTime)
+            for (int i = 0; i < pool.Length; i++)
             {
-                float progress = t / duration;
-                float alpha = Mathf.Lerp(0.35f, 0f, progress);
-                sr.color = new Color(0.85f, 0.95f, 1f, alpha);
-                float scale = Mathf.Lerp(0.25f, 0.75f, progress);
-                go.transform.localScale = new Vector3(scale, scale * 0.6f, 1f); // эллипс для изометрического вида 45°
-                yield return null;
-            }
+                ref Puff puff = ref pool[i];
+                if (!puff.active)
+                    continue;
 
-            if (go != null)
-                Destroy(go);
+                puff.age += dt;
+                if (puff.age >= PuffDuration)
+                {
+                    puff.active = false;
+                    puff.go.SetActive(false);
+                    continue;
+                }
+
+                float progress = puff.age / PuffDuration;
+                float alpha = Mathf.Lerp(0.35f, 0f, progress);
+                float scale = Mathf.Lerp(0.25f, 0.75f, progress);
+                puff.sr.color = new Color(0.85f, 0.95f, 1f, alpha);
+                puff.go.transform.localScale = new Vector3(scale, scale * 0.6f, 1f); // эллипс для вида 45°
+            }
         }
     }
 }

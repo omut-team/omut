@@ -24,8 +24,11 @@ namespace Omut.UI
         private Text arrowDistance;
         private readonly Dictionary<Npc, (RectTransform tag, Image mark)> tags = new Dictionary<Npc, (RectTransform, Image)>();
 
+        private Camera mainCam;
         private List<Objective> objectives = new List<Objective>();
         private float timer;
+        private int lastArrowMeters = -1;
+        private readonly StringBuilder sb = new StringBuilder(160);
 
         public static string LastText { get; private set; } = "";
 
@@ -79,14 +82,16 @@ namespace Omut.UI
 
         private void UpdateTracker()
         {
-            var sb = new StringBuilder();
+            sb.Clear();
             for (int i = 0; i < objectives.Count && i < 4; i++)
             {
                 string text = objectives[i].text;
-                sb.AppendLine(i == 0 ? $"<color=#f2c94c>► {text}</color>" : "• " + text);
+                if (i > 0) sb.Append('\n');
+                if (i == 0) sb.Append("<color=#f2c94c>► ").Append(text).Append("</color>");
+                else sb.Append("• ").Append(text);
             }
 
-            LastText = sb.ToString().TrimEnd();
+            LastText = sb.ToString();
             trackerText.text = LastText;
             HudLayout.SetHeight(trackerPanel, trackerText.preferredHeight + 70f);
         }
@@ -104,7 +109,9 @@ namespace Omut.UI
 
         private void UpdateArrow()
         {
-            Camera cam = Camera.main;
+            if (mainCam == null)
+                mainCam = Camera.main;
+            Camera cam = mainCam;
             Vector2? target = objectives.Count > 0 ? objectives[0].target : null;
             bool show = cam != null && target.HasValue;
             Vector2 local = Vector2.zero;
@@ -120,8 +127,11 @@ namespace Omut.UI
 
             // Цель видно на экране: стрелка не нужна (над жителем и так есть значок).
             show = show && !onScreen;
-            arrow.gameObject.SetActive(show);
-            arrowDistance.gameObject.SetActive(show);
+            if (arrow.gameObject.activeSelf != show)
+            {
+                arrow.gameObject.SetActive(show);
+                arrowDistance.gameObject.SetActive(show);
+            }
             if (!show)
                 return;
 
@@ -136,59 +146,88 @@ namespace Omut.UI
             arrow.anchoredPosition = edge + dir * bob;
             arrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             arrowDistance.rectTransform.anchoredPosition = edge - dir * 56f;
-            arrowDistance.text = Mathf.RoundToInt(Vector2.Distance(PlayerPosition(), target.Value)) + " м";
+            int meters = Mathf.RoundToInt(Vector2.Distance(PlayerPosition(), target.Value));
+            if (meters != lastArrowMeters)
+            {
+                lastArrowMeters = meters;
+                arrowDistance.text = meters + " м";
+            }
         }
 
         // ---------- таблички над жителями ----------
 
         private void UpdateTags()
         {
-            Camera cam = Camera.main;
+            if (mainCam == null)
+                mainCam = Camera.main;
+            Camera cam = mainCam;
             GameSession session = GameSession.Instance;
-            foreach (Interactable i in Interactable.All)
-            {
-                if (!(i is Npc npc))
-                    continue;
-                if (!tags.ContainsKey(npc))
-                    tags[npc] = CreateTag(npc);
+            UiSkin skin = UiSkin.Current;
+            Vector2 size = canvasRect.rect.size;
+            float bob = 58f + Mathf.Sin(Time.unscaledTime * 4f) * 5f;
 
-                (RectTransform tag, Image mark) = tags[npc];
+            for (int idx = 0; idx < Interactable.All.Count; idx++)
+            {
+                if (!(Interactable.All[idx] is Npc npc))
+                    continue;
+                if (!tags.TryGetValue(npc, out (RectTransform tag, Image mark) view))
+                {
+                    view = CreateTag(npc);
+                    tags[npc] = view;
+                }
+
+                RectTransform tag = view.tag;
+                Image mark = view.mark;
                 if (npc.Hidden)
                 {
-                    tag.gameObject.SetActive(false);
+                    if (tag.gameObject.activeSelf)
+                        tag.gameObject.SetActive(false);
                     continue;
                 }
-                Vector3 viewport = cam != null ? cam.WorldToViewportPoint(npc.transform.position + new Vector3(0f, 1.75f, 0f)) : new Vector3(-1f, -1f, 0f);
+
+                Vector3 worldPos = npc.transform.position;
+                worldPos.y += 1.75f;
+                Vector3 viewport = cam != null ? cam.WorldToViewportPoint(worldPos) : new Vector3(-1f, -1f, 0f);
                 bool visible = viewport.x > -0.1f && viewport.x < 1.1f && viewport.y > -0.1f && viewport.y < 1.1f && viewport.z > 0f;
-                tag.gameObject.SetActive(visible);
+                if (tag.gameObject.activeSelf != visible)
+                    tag.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
 
-                Vector2 size = canvasRect.rect.size;
                 tag.anchoredPosition = new Vector2((viewport.x - 0.5f) * size.x, (viewport.y - 0.5f) * size.y);
 
-                UiSkin skin = UiSkin.Current;
                 Sprite markSprite = null;
                 if (CanTurnIn(session, npc.Id)) markSprite = skin != null ? skin.markTurnIn : null;
                 else if (HasNewQuest(session, npc.Id)) markSprite = skin != null ? skin.markQuest : null;
-                mark.enabled = markSprite != null;
-                mark.sprite = markSprite;
-                mark.rectTransform.anchoredPosition = new Vector2(0f, 58f + Mathf.Sin(Time.unscaledTime * 4f) * 5f);
+                bool hasMark = markSprite != null;
+                if (mark.enabled != hasMark)
+                    mark.enabled = hasMark;
+                if (hasMark)
+                {
+                    if (mark.sprite != markSprite)
+                        mark.sprite = markSprite;
+                    mark.rectTransform.anchoredPosition = new Vector2(0f, bob);
+                }
+            }
+        }
+
+        private static string MetFlag(NpcId id)
+        {
+            switch (id)
+            {
+                case NpcId.Taras: return "met_Taras";
+                case NpcId.Mikhalych: return "met_Mikhalych";
+                case NpcId.Yadviga: return "met_Yadviga";
+                case NpcId.Yazep: return "met_Yazep";
+                default: return "met_" + id;
             }
         }
 
         private static bool HasNewQuest(GameSession session, NpcId id) =>
-            session != null && (session.Quests.WithState(QuestState.Available, id).Count > 0 || !session.HasFlag("met_" + id));
+            session != null && (session.Quests.HasAvailableFor(id) || !session.HasFlag(MetFlag(id)));
 
-        private static bool CanTurnIn(GameSession session, NpcId id)
-        {
-            if (session == null)
-                return false;
-            foreach (QuestData q in session.Quests.WithState(QuestState.Active, id))
-                if (session.Quests.IsComplete(q, session))
-                    return true;
-            return false;
-        }
+        private static bool CanTurnIn(GameSession session, NpcId id) =>
+            session != null && session.Quests.HasCompleteFor(id, session);
 
         // Тараса все зовут дедом: так и подписан.
         public static string TagName(Npc npc) => npc.Id == NpcId.Taras ? "Дед Тарас" : npc.DisplayName;

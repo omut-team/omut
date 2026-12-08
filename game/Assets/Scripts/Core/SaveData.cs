@@ -73,5 +73,8 @@ namespace Omut.Core
         public int diaryPages;
         public float panic;
         public int totalCaught;
+        public int dayStartCaught;
+        public int dayStartEarned;
+        public int yadvigaTeaDay;
     }
 }

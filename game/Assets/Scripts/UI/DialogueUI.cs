@@ -167,6 +167,12 @@ namespace Omut.UI
                     if (lore.HasValue)
                         AddOption(lore.Value.label, lore.Value.action);
                 }
+                else if (npc.Id == NpcId.Yadviga)
+                {
+                    (string label, Action action)? tea = session.TeaOption(this);
+                    if (tea.HasValue)
+                        AddOption(tea.Value.label, tea.Value.action);
+                }
             }
 
             foreach ((string label, Action action) in npc.ExtraOptions())

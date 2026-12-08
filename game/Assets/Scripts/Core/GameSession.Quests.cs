@@ -28,18 +28,57 @@ namespace Omut.Core
         public int HoldCount(string fishId) => Hold.CountOf(fishId);
         int IQuestContext.TotalEarned => Wallet.TotalEarned;
 
+        private int yadvigaTeaDay;
+
         private void ResetQuests()
         {
             flags.Clear();
             LorePieces = 0;
-            Quests = new QuestManager(database != null ? database.quests : new List<QuestData>());
+            yadvigaTeaDay = 0;
+            Quests = new QuestManager(BuildQuestList(database != null ? database.quests : null));
             // Поймал нужную рыбу: сразу видно, сколько осталось.
             Quests.ProgressChanged += q =>
             {
                 int done = Quests.Progress(q, this);
-                Notifications.Show(done >= q.count ? $"Задание «{q.title}» выполнено! Сдай: {(q.giver == NpcId.Taras ? "дед Тарас" : "Михалыч")}"
+                Notifications.Show(done >= q.count ? $"Задание «{q.title}» выполнено! Сдай: {Objectives.GiverName(q.giver)}"
                     : $"{q.title}: {done} из {q.count}", UiFactory.Theme.Gold);
             };
+        }
+
+        private static List<QuestData> BuildQuestList(List<QuestData> source)
+        {
+            var list = new List<QuestData>();
+            bool hasYadviga = false;
+            if (source != null)
+            {
+                foreach (QuestData q in source)
+                {
+                    if (q == null) continue;
+                    list.Add(q);
+                    if (q.id == "q6_yadviga_bream")
+                        hasYadviga = true;
+                }
+            }
+
+            if (!hasYadviga)
+            {
+                QuestData q = ScriptableObject.CreateInstance<QuestData>();
+                q.id = "q6_yadviga_bream";
+                q.title = "Уха для соседки";
+                q.giver = NpcId.Yadviga;
+                q.description = "Принести Ядвиге 2 лещей. Залив или омут, на червя.";
+                q.goal = QuestGoal.DeliverFish;
+                q.fishId = "bream";
+                q.count = 2;
+                q.rewardMoney = 110;
+                q.rewardBait = BaitType.Dough;
+                q.rewardBaitCount = 4;
+                q.giveText = "Ноги уже не те к берегу ходить, Сымон. Поймай мне пару лещей на уху — я тебе наживки замешу и монет дам.";
+                q.completeText = "Вот спасибо, золотой ты мой! Держи монеты и мякиш — на тесто карась и лещ охотнее идут.";
+                list.Add(q);
+            }
+
+            return list;
         }
 
         private void CaptureQuests(SaveData data)
@@ -49,6 +88,7 @@ namespace Omut.Core
             data.doneQuests = Quests.DoneIds();
             data.questProgress = Quests.ProgressList();
             data.lorePieces = LorePieces;
+            data.yadvigaTeaDay = yadvigaTeaDay;
         }
 
         private void ApplyQuests(SaveData data)
@@ -58,6 +98,7 @@ namespace Omut.Core
                 flags.UnionWith(data.flags);
             Quests.Load(data.activeQuests, data.doneQuests, data.questProgress);
             LorePieces = Mathf.Clamp(data.lorePieces, 0, LoreNotes().Count);
+            yadvigaTeaDay = data.yadvigaTeaDay;
         }
 
         // Строка задания на HUD.
@@ -205,6 +246,33 @@ namespace Omut.Core
                     new DialogueLine("Тарас", $"{fish.catchInfo.Title}... Ну, раз принёс, слушай."),
                     new DialogueLine("Тарас", $"<b>{note.title}.</b> {note.text}")
                 }, () => ui.ShowMenu("Остальное в другой раз."));
+            });
+        }
+
+        // ---------- травяной чай у Ядвиги ----------
+
+        public (string, Action)? TeaOption(DialogueUI ui)
+        {
+            return ("Попросить травяного чая (раз в день)", () =>
+            {
+                int day = Omut.World.DayNightCycle.Instance != null ? Omut.World.DayNightCycle.Instance.Clock.Day : 1;
+                if (yadvigaTeaDay == day)
+                {
+                    ui.Say("Сегодня я уже заварила тебе чайник, милок. Приходи завтра, как рассветёт.");
+                    return;
+                }
+
+                yadvigaTeaDay = day;
+                Panic.Calm();
+                bool gaveThermos = Thermos < MaxThermos;
+                if (gaveThermos)
+                    Thermos++;
+
+                GameEvents.RaisePlaySound("drink");
+                AutoSave("чай у Ядвиги");
+                ui.Say(gaveThermos
+                    ? "Выпей тёплого зверобоя с мятой, Сымон. И термос я тебе с собой налью — на воде пригодится.\n<b>Паника снижена, +1 термос.</b>"
+                    : "Выпей тёплого зверобоя с мятой, Сымон. Отпустит тревога, а термос у тебя и так полон.\n<b>Паника снижена.</b>");
             });
         }
     }

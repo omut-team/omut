@@ -36,6 +36,14 @@ namespace Omut.UI
         private readonly Text[] counts = new Text[SlotCount];
         private Text caption;
         private float captionTimer;
+        private int lastKeroseneInt = -1;
+        private int lastThermosInt = -1;
+        private int lastSelectedView = -1;
+        private bool lastLanternOnView;
+        private Omut.World.Zone lastZoneView;
+        private BaitType lastBaitView = (BaitType)(-1);
+        private readonly string[] lastRodIds = new string[RodSlots];
+        private bool captionFading;
 
         // 0..2 — быстрый слот удочки, 3 — фонарь.
         public int Selected { get; private set; }
@@ -162,8 +170,11 @@ namespace Omut.UI
                 SyncSelectionFromSession(session);
 
             bool visible = session != null && state == GameState.Sailing;
-            bar.gameObject.SetActive(visible);
-            caption.gameObject.SetActive(visible);
+            if (bar.gameObject.activeSelf != visible)
+            {
+                bar.gameObject.SetActive(visible);
+                caption.gameObject.SetActive(visible);
+            }
             if (!visible)
                 return;
 
@@ -271,6 +282,8 @@ namespace Omut.UI
         {
             caption.text = text;
             captionTimer = 2f;
+            captionFading = true;
+            caption.color = new Color(caption.color.r, caption.color.g, caption.color.b, 1f);
         }
 
         private Sprite FindBaitSprite(GameSession session, BaitType bait)
@@ -286,71 +299,117 @@ namespace Omut.UI
         {
             UiSkin skin = UiSkin.Current;
             bool lanternOn = Lantern.Instance != null && Lantern.Instance.IsOn;
-
-            for (int i = 0; i < SlotCount; i++)
-            {
-                bool activeSlot = i == Selected || (i == LanternSlot && lanternOn);
-                if (skin != null && skin.slot != null)
-                    frames[i].sprite = activeSlot && skin.slotSelected != null ? skin.slotSelected : skin.slot;
-                frames[i].color = activeSlot ? Color.white : (i >= RodSlots ? new Color(1f, 0.96f, 0.88f, 0.92f) : new Color(1f, 1f, 1f, 0.85f));
-                frames[i].rectTransform.localScale = Vector3.one * (i == Selected ? 1.08f : 1f);
-            }
-
-            Sprite currentBaitIcon = FindBaitSprite(session, session.Tackle.Current);
             Omut.World.Zone currentZone = Omut.World.ZoneTracker.Current;
-            for (int i = 0; i < RodSlots; i++)
+            BaitType currentBait = session.Tackle.Current;
+
+            bool slotsChanged = Selected != lastSelectedView
+                                || lanternOn != lastLanternOnView
+                                || currentZone != lastZoneView
+                                || currentBait != lastBaitView;
+
+            if (!slotsChanged)
             {
-                RodData rod = session.RodInQuickSlot(i);
-                bool fitsZone = rod == null || currentZone == null || rod.FitsZone(currentZone.Id);
-
-                icons[i].sprite = rod != null ? (rod.sprite != null ? rod.sprite : rodSprite) : null;
-                if (icons[i].sprite != null)
-                    icons[i].color = fitsZone ? Color.white : new Color(0.75f, 0.45f, 0.45f, 0.65f);
-                else
-                    icons[i].color = new Color(1f, 1f, 1f, 0f);
-
-                bool isEquipped = !HoldsLantern && i == Selected && rod != null;
-                baitBadges[i].enabled = isEquipped && currentBaitIcon != null;
-                baitBadges[i].sprite = currentBaitIcon;
-
-                if (rod == null)
+                for (int i = 0; i < RodSlots; i++)
                 {
-                    counts[i].text = "";
-                }
-                else if (!fitsZone)
-                {
-                    counts[i].text = "не тут";
-                    counts[i].color = UiFactory.Theme.Bad;
-                }
-                else if (rod.twinBobbers)
-                {
-                    counts[i].text = "x2";
-                    counts[i].color = UiFactory.Theme.Gold;
-                }
-                else
-                {
-                    counts[i].text = "";
+                    RodData rod = session.RodInQuickSlot(i);
+                    string id = rod != null ? rod.id : null;
+                    if (id != lastRodIds[i])
+                    {
+                        slotsChanged = true;
+                        break;
+                    }
                 }
             }
 
-            icons[LanternSlot].sprite = lanternSprite;
-            counts[LanternSlot].text = Mathf.RoundToInt(session.Kerosene) + "%";
-            if (session.Kerosene > 15f)
+            if (slotsChanged)
             {
-                counts[LanternSlot].color = Color.white;
+                lastSelectedView = Selected;
+                lastLanternOnView = lanternOn;
+                lastZoneView = currentZone;
+                lastBaitView = currentBait;
+
+                for (int i = 0; i < SlotCount; i++)
+                {
+                    bool activeSlot = i == Selected || (i == LanternSlot && lanternOn);
+                    if (skin != null && skin.slot != null)
+                        frames[i].sprite = activeSlot && skin.slotSelected != null ? skin.slotSelected : skin.slot;
+                    frames[i].color = activeSlot ? Color.white : (i >= RodSlots ? new Color(1f, 0.96f, 0.88f, 0.92f) : new Color(1f, 1f, 1f, 0.85f));
+                    frames[i].rectTransform.localScale = Vector3.one * (i == Selected ? 1.08f : 1f);
+                }
+
+                Sprite currentBaitIcon = FindBaitSprite(session, currentBait);
+                for (int i = 0; i < RodSlots; i++)
+                {
+                    RodData rod = session.RodInQuickSlot(i);
+                    lastRodIds[i] = rod != null ? rod.id : null;
+                    bool fitsZone = rod == null || currentZone == null || rod.FitsZone(currentZone.Id);
+
+                    icons[i].sprite = rod != null ? (rod.sprite != null ? rod.sprite : rodSprite) : null;
+                    if (icons[i].sprite != null)
+                        icons[i].color = fitsZone ? Color.white : new Color(0.75f, 0.45f, 0.45f, 0.65f);
+                    else
+                        icons[i].color = new Color(1f, 1f, 1f, 0f);
+
+                    bool isEquipped = !HoldsLantern && i == Selected && rod != null;
+                    baitBadges[i].enabled = isEquipped && currentBaitIcon != null;
+                    baitBadges[i].sprite = currentBaitIcon;
+
+                    if (rod == null)
+                    {
+                        counts[i].text = "";
+                    }
+                    else if (!fitsZone)
+                    {
+                        counts[i].text = "не тут";
+                        counts[i].color = UiFactory.Theme.Bad;
+                    }
+                    else if (rod.twinBobbers)
+                    {
+                        counts[i].text = "x2";
+                        counts[i].color = UiFactory.Theme.Gold;
+                    }
+                    else
+                    {
+                        counts[i].text = "";
+                    }
+                }
+
+                icons[LanternSlot].sprite = lanternSprite;
+                icons[ThermosSlot].sprite = thermosSprite;
             }
-            else
+
+            int keroseneInt = Mathf.RoundToInt(session.Kerosene);
+            if (keroseneInt != lastKeroseneInt)
+            {
+                lastKeroseneInt = keroseneInt;
+                counts[LanternSlot].text = keroseneInt + "%";
+                if (session.Kerosene > 15f)
+                    counts[LanternSlot].color = Color.white;
+            }
+
+            if (session.Kerosene <= 15f)
             {
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
                 counts[LanternSlot].color = Color.Lerp(UiFactory.Theme.Bad, new Color(1f, 0.75f, 0.75f, 0.4f), pulse);
             }
 
-            icons[ThermosSlot].sprite = thermosSprite;
-            counts[ThermosSlot].text = session.Thermos.ToString();
-            counts[ThermosSlot].color = session.Thermos > 0 ? Color.white : UiFactory.Theme.Bad;
+            if (session.Thermos != lastThermosInt)
+            {
+                lastThermosInt = session.Thermos;
+                counts[ThermosSlot].text = session.Thermos.ToString();
+                counts[ThermosSlot].color = session.Thermos > 0 ? Color.white : UiFactory.Theme.Bad;
+            }
 
-            captionTimer -= Time.deltaTime;
-            caption.color = new Color(caption.color.r, caption.color.g, caption.color.b, Mathf.Clamp01(captionTimer));
+            if (captionFading)
+            {
+                captionTimer -= Time.deltaTime;
+                if (captionTimer <= 0f)
+                {
+                    captionTimer = 0f;
+                    captionFading = false;
+                }
+                caption.color = new Color(caption.color.r, caption.color.g, caption.color.b, Mathf.Clamp01(captionTimer));
+            }
         }
     }
 }

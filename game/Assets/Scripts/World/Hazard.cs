@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Omut.World
 {
-    // Опасный объект: коряга или скала. Удар лодки о него снимает прочность (этап 14, BoatDamage).
+    // Опасный объект: коряга или скала. Удар лодки о него снимает прочность (BoatDamage).
     public class Hazard : MonoBehaviour
     {
         [Tooltip("Сколько прочности снимает удар")]

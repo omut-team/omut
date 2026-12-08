@@ -79,11 +79,14 @@ namespace Omut.UI
                 return true;
             }
 
-            if (Active != null)
+            if (Active != null && Active.WindowState != GameState.Sailing)
                 return false;
 
             if (!CanOpen())
                 return false;
+
+            if (Active != null && Active != this)
+                Active.Close();
 
             GameManager game = GameManager.Instance;
             if (WindowState == GameState.Sailing)

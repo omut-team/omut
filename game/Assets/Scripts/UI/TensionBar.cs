@@ -48,6 +48,13 @@ namespace Omut.UI
         private float waterScroll;
         private float reelAngle;
         private readonly Vector2 baseRootPos = new Vector2(0f, 32f);
+        private int lastPct = -1;
+        private int lastTensionPct = -1;
+        private int lastWinchColorKey = -1;
+        private int lastBehaviourKey = -1;
+        private int lastStatusKey = -1;
+        private int lastRedDeci = -1;
+        private bool? lastControlsInverted;
 
         private void Awake()
         {
@@ -105,7 +112,7 @@ namespace Omut.UI
             RectTransform header = UiFactory.Rect(root, "Header");
             UiFactory.Place(header, new Vector2(0f, 1f), new Vector2(ChannelW, 14f * Scale), new Vector2(ChannelX, -6f * Scale));
 
-            headerTitle = UiFactory.HudLabel(header, "Вываживание", 22, TextAnchor.MiddleLeft);
+            headerTitle = UiFactory.HudLabel(header, "На крючке — вываживай!", 22, TextAnchor.MiddleLeft);
             headerTitle.font = UiFactory.TitleFont;
             headerTitle.fontStyle = FontStyle.Bold;
             headerTitle.color = new Color(0.98f, 0.94f, 0.84f);
@@ -284,7 +291,12 @@ namespace Omut.UI
             TensionModel reel = fishing != null ? fishing.Reel : null;
 
             bool active = reel != null;
-            root.gameObject.SetActive(active);
+            if (root.gameObject.activeSelf != active)
+            {
+                root.gameObject.SetActive(active);
+                if (active)
+                    ResetLabelCache();
+            }
             if (!active)
                 return;
 
@@ -292,6 +304,17 @@ namespace Omut.UI
             UpdateWaterAndZones(reel, dt);
             UpdateBobber(reel, fishing.IsReelingInputActive, dt);
             UpdateLabels(reel);
+        }
+
+        private void ResetLabelCache()
+        {
+            lastPct = -1;
+            lastTensionPct = -1;
+            lastWinchColorKey = -1;
+            lastBehaviourKey = -1;
+            lastStatusKey = -1;
+            lastRedDeci = -1;
+            lastControlsInverted = null;
         }
 
         private void UpdateWaterAndZones(TensionModel reel, float dt)
@@ -382,62 +405,102 @@ namespace Omut.UI
         private void UpdateLabels(TensionModel reel)
         {
             int pct = Mathf.RoundToInt(reel.Progress * 100f);
-            percentLabel.text = $"{pct}%";
-            winchTension.text = $"{Mathf.RoundToInt(reel.Tension * 100f)}%";
-            winchTension.color = reel.InRed ? new Color(1f, 0.42f, 0.32f) : (reel.InGreen ? new Color(0.58f, 0.96f, 0.62f) : Color.white);
-            winchTopTag.text = reel.InRed ? "ОПАСНО" : "НАТЯЖ.";
-            winchTopTag.color = reel.InRed ? new Color(1f, 0.45f, 0.35f) : UiFactory.Theme.Gold;
-
-            // Не показываем название добычи или её поведение до вытаскивания из воды.
-            headerTitle.text = "На крючке — вываживай!";
-
-            if (reel.ControlsInverted)
+            if (pct != lastPct)
             {
-                behaviourTag.text = "⚠ ОБРАТНАЯ ШКАЛА";
-                behaviourTag.color = new Color(0.58f, 1f, 0.82f);
+                lastPct = pct;
+                percentLabel.text = pct + "%";
             }
-            else if (reel.IsSurging)
+
+            int tensionPct = Mathf.RoundToInt(reel.Tension * 100f);
+            if (tensionPct != lastTensionPct)
             {
-                behaviourTag.text = "⚡ СИЛЬНЫЙ РЫВОК!";
-                behaviourTag.color = new Color(1f, 0.72f, 0.32f);
+                lastTensionPct = tensionPct;
+                winchTension.text = tensionPct + "%";
             }
-            else
+
+            int winchColorKey = reel.InRed ? 2 : (reel.InGreen ? 1 : 0);
+            if (winchColorKey != lastWinchColorKey)
             {
-                behaviourTag.text = "";
+                lastWinchColorKey = winchColorKey;
+                winchTension.color = reel.InRed ? new Color(1f, 0.42f, 0.32f) : (reel.InGreen ? new Color(0.58f, 0.96f, 0.62f) : Color.white);
+                winchTopTag.text = reel.InRed ? "ОПАСНО" : "НАТЯЖ.";
+                winchTopTag.color = reel.InRed ? new Color(1f, 0.45f, 0.35f) : UiFactory.Theme.Gold;
+            }
+
+            int behaviourKey = reel.ControlsInverted ? 2 : (reel.IsSurging ? 1 : 0);
+            if (behaviourKey != lastBehaviourKey)
+            {
+                lastBehaviourKey = behaviourKey;
+                if (behaviourKey == 2)
+                {
+                    behaviourTag.text = "⚠ ОБРАТНАЯ ШКАЛА";
+                    behaviourTag.color = new Color(0.58f, 1f, 0.82f);
+                }
+                else if (behaviourKey == 1)
+                {
+                    behaviourTag.text = "⚡ СИЛЬНЫЙ РЫВОК!";
+                    behaviourTag.color = new Color(1f, 0.72f, 0.32f);
+                }
+                else
+                {
+                    behaviourTag.text = "";
+                }
             }
 
             if (reel.InRed)
             {
-                statusText.text = $"ОБРЫВ ЧЕРЕЗ {Mathf.Max(0f, TensionModel.BreakSeconds - reel.RedTimer):0.0} с! Стравливай!";
-                statusText.color = new Color(1f, 0.42f, 0.32f);
-            }
-            else if (reel.Tension < reel.CurrentGreenMin)
-            {
-                statusText.text = reel.Tension < 0.18f
-                    ? "ВОТ-ВОТ СОЙДЁТ! Подтягивай!"
-                    : "Леска провисла — подтяни в коридор";
-                statusText.color = new Color(0.65f, 0.86f, 1f);
-            }
-            else if (reel.InBullseye)
-            {
-                statusText.text = "В яблочко! Идеальное вываживание";
-                statusText.color = UiFactory.Theme.Gold;
-            }
-            else if (reel.InGreen)
-            {
-                statusText.text = "Держи поплавок в зелёном коридоре";
-                statusText.color = new Color(0.58f, 0.96f, 0.62f);
+                int redDeci = Mathf.Max(0, Mathf.RoundToInt((TensionModel.BreakSeconds - reel.RedTimer) * 10f));
+                if (lastStatusKey != 0 || redDeci != lastRedDeci)
+                {
+                    lastStatusKey = 0;
+                    lastRedDeci = redDeci;
+                    statusText.text = $"ОБРЫВ ЧЕРЕЗ {redDeci / 10f:0.0} с! Стравливай!";
+                    statusText.color = new Color(1f, 0.42f, 0.32f);
+                }
             }
             else
             {
-                statusText.text = "Опасно близко к перетягу!";
-                statusText.color = new Color(1f, 0.80f, 0.42f);
+                lastRedDeci = -1;
+                int statusKey = reel.Tension < reel.CurrentGreenMin ? (reel.Tension < 0.18f ? 1 : 2)
+                    : (reel.InBullseye ? 3 : (reel.InGreen ? 4 : 5));
+                if (statusKey != lastStatusKey)
+                {
+                    lastStatusKey = statusKey;
+                    switch (statusKey)
+                    {
+                        case 1:
+                            statusText.text = "ВОТ-ВОТ СОЙДЁТ! Подтягивай!";
+                            statusText.color = new Color(0.65f, 0.86f, 1f);
+                            break;
+                        case 2:
+                            statusText.text = "Леска провисла — подтяни в коридор";
+                            statusText.color = new Color(0.65f, 0.86f, 1f);
+                            break;
+                        case 3:
+                            statusText.text = "В яблочко! Идеальное вываживание";
+                            statusText.color = UiFactory.Theme.Gold;
+                            break;
+                        case 4:
+                            statusText.text = "Держи поплавок в зелёном коридоре";
+                            statusText.color = new Color(0.58f, 0.96f, 0.62f);
+                            break;
+                        default:
+                            statusText.text = "Опасно близко к перетягу!";
+                            statusText.color = new Color(1f, 0.80f, 0.42f);
+                            break;
+                    }
+                }
             }
 
-            controlsText.text = reel.ControlsInverted
-                ? "← ↓ / ПКМ: тянуть  |  ЛКМ / ↑ →: стравить"
-                : "← ↓ / ПКМ: стравить  |  ЛКМ / ↑ →: тянуть";
-            controlsText.color = reel.ControlsInverted ? new Color(0.58f, 1f, 0.82f) : new Color(0.92f, 0.88f, 0.76f);
+            bool inverted = reel.ControlsInverted;
+            if (!lastControlsInverted.HasValue || lastControlsInverted.Value != inverted)
+            {
+                lastControlsInverted = inverted;
+                controlsText.text = inverted
+                    ? "← ↓ / ПКМ: тянуть  |  ЛКМ / ↑ →: стравить"
+                    : "← ↓ / ПКМ: стравить  |  ЛКМ / ↑ →: тянуть";
+                controlsText.color = inverted ? new Color(0.58f, 1f, 0.82f) : new Color(0.92f, 0.88f, 0.76f);
+            }
         }
     }
 }

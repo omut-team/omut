@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Omut.EditorTools
 {
-    // Системные объекты и окна интерфейса, которые добавляются в сцену по этапам.
+    // Системные объекты и окна интерфейса, которые добавляются в сцену.
     public static partial class OmutSceneBuilder
     {
         static partial void BuildSystems()
@@ -22,6 +22,9 @@ namespace Omut.EditorTools
             SetRef(fog, "holeSprite", OmutDataBuilder.FindSprite("fx_fog_hole"));
             SetRef(fog, "whiteSprite", OmutDataBuilder.FindSprite("fx_white"));
             SetRef(fog, "unlitMaterial", Database.unlitMaterial);
+
+            WeatherController weather = EnsureComponent<WeatherController>(systems);
+            SetRef(weather, "unlitMaterial", Database.unlitMaterial);
 
             EnsureComponent<ZoneTracker>(systems);
             EnsureComponent<PlayerThoughts>(systems);

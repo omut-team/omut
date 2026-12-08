@@ -1,11 +1,12 @@
-# Чужие ресурсы и лицензии
+# Ресурсы и лицензии
 
-Сюда записываем всё, что взяли не своё: спрайты, звуки, музыку, шрифты.
-
-| Что | Автор | Ссылка | Лицензия | Где используем |
-|---|---|---|---|---|
-| Шрифт PT Sans (обычный и жирный) | ParaType | https://fonts.google.com/specimen/PT+Sans | SIL Open Font License 1.1 (`Assets/Art/Fonts/OFL-PTSans.txt`) | весь интерфейс |
-| Шрифт Lora | Cyreal | https://fonts.google.com/specimen/Lora | SIL Open Font License 1.1 (`Assets/Art/Fonts/OFL-Lora.txt`) | заголовки окон, диалоги |
-| Голос Microsoft Pavel (озвучка реплик) | Microsoft, встроен в Windows | синтез речи Windows | файлы сделаны на своём компьютере для учебного проекта | `Assets/Resources/Voice` |
-| Карта озера (весь мир игры и окно карты), персонажи Тарас, Михалыч, Язэп, Ядвига с кадрами ходьбы, лодки, рыбы, фон меню, рамки окон | Ульяна (команда) | `design/export` | свои | вся игра |
-| Удочки (6 штук) и наживки (червь, блесны, опарыш, тесто, пиявка) | Лиза (команда) | `design/export/items`, исходники `design/src/liza/items` | свои | панель предметов, сумка, лавка, рука Сымона |
+| Что | Автор / источник | Лицензия / происхождение | Где используется |
+|---|---|---|---|
+| Шрифт **PT Sans** (обычный и жирный) | ParaType ([Google Fonts](https://fonts.google.com/specimen/PT+Sans)) | SIL Open Font License 1.1 (`game/Assets/Art/Fonts/OFL-PTSans.txt`) | Весь интерфейс игры |
+| Шрифт **Lora** | Cyreal ([Google Fonts](https://fonts.google.com/specimen/Lora)) | SIL Open Font License 1.1 (`game/Assets/Art/Fonts/OFL-Lora.txt`) | Заголовки окон и диалоги |
+| Озвучка реплик | Голос Windows **Microsoft Pavel** | Синтезировано локально скриптом `tools/make_voice.ps1` для учебного проекта | `game/Assets/Resources/Voice/` |
+| Процедурная музыка и SFX | Код проекта (`ProceduralSounds.cs`) | Собственный синтез | Запасные звуки и фоновая музыка дня/ночи |
+| Звуки рыбалки (`sfx_cast`, `sfx_fish_splash`, `sfx_reel`) | Команда (`design/audio/` → `tools/make_sfx.py`) | Для учебного проекта | `game/Assets/Audio/SFX/` |
+| Карта озера, персонажи, лодки, рыбы, иконки и фоны UI | **Ульяна Шкут** (команда) | Собственный арт (`design/export/`) | Мир, персонажи, лодки, рыбы, интерфейс |
+| Удочки (6 шт.), наживки (6 шт.) и логотип | **Елизавета Витковская** (команда) | Собственный арт (`design/src/liza/`, `design/export/items/`, `design/export/brand/`) | Снасти, панель, лавка, бренд |
+| Предметы мусора, сундук деда, керосин, мешок, UI мини-игры | Команда (`design/export/items/`, `tools/`) | Собственный арт и генераторы проекта | Улов, трюм, причал, вываживание |

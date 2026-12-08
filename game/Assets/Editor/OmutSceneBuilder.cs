@@ -78,13 +78,13 @@ namespace Omut.EditorTools
         public static Omut.Core.GameDatabase Database =>
             AssetDatabase.LoadAssetAtPath<Omut.Core.GameDatabase>(OmutDataBuilder.DataRoot + "/GameDatabase.asset");
 
-        // Хуки для следующих этапов.
+        // Хуки для модулей сцены.
         static partial void SetupBoat(BoatController boat);
         static partial void BuildSystems();
         static partial void BuildUi(GameObject ui);
         static partial void BuildWorldExtras(Transform world, System.Random random);
 
-        // Старое тестовое озеро с этапа 2 больше не нужно.
+        // Старое тестовое озеро больше не нужно.
         private static void RemoveOldPlaceholders()
         {
             foreach (GameObject root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
@@ -181,11 +181,22 @@ namespace Omut.EditorTools
             SpriteRenderer hero = Plain(dock, "Hero", "hero_symon", HeroStart, StandingOrder);
             var walker = hero.gameObject.AddComponent<PlayerWalker>();
             SetRef(walker, "sprite", hero);
-            // Кадры ходьбы из tools/make_hero.py (Сымон по кадрам Ульяны).
-            Sprite[] Hero(string dir) => new[]
-            {
-                OmutDataBuilder.FindSprite($"hero_symon_{dir}_idle"), OmutDataBuilder.FindSprite($"hero_symon_{dir}_walk_01"), OmutDataBuilder.FindSprite($"hero_symon_{dir}_walk_02")
-            };
+            // Кадры ходьбы из tools/make_hero.py (боковая ходьба: 4 кадра шага через проходную фазу).
+            Sprite[] Hero(string dir) => dir == "side"
+                ? new[]
+                {
+                    OmutDataBuilder.FindSprite("hero_symon_side_idle"),
+                    OmutDataBuilder.FindSprite("hero_symon_side_walk_01"),
+                    OmutDataBuilder.FindSprite("hero_symon_side_walk_03"),
+                    OmutDataBuilder.FindSprite("hero_symon_side_walk_02"),
+                    OmutDataBuilder.FindSprite("hero_symon_side_walk_04")
+                }
+                : new[]
+                {
+                    OmutDataBuilder.FindSprite($"hero_symon_{dir}_idle"),
+                    OmutDataBuilder.FindSprite($"hero_symon_{dir}_walk_01"),
+                    OmutDataBuilder.FindSprite($"hero_symon_{dir}_walk_02")
+                };
             walker.SetFrames(Hero("down"), Hero("up"), Hero("side"));
 
             // Место швартовки у конца мостков.

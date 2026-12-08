@@ -50,7 +50,7 @@ namespace Omut.UI
 
             foreach (QuestData q in session.Quests.WithState(QuestState.Active))
             {
-                Npc giver = q.giver == NpcId.Taras ? taras : mikhalych;
+                Npc giver = FindNpc(q.giver);
                 if (session.Quests.IsComplete(q, session))
                     list.Add(new Objective($"Сдай «{q.title}»: {GiverName(q.giver)}", Pos(giver)));
                 else
@@ -59,22 +59,65 @@ namespace Omut.UI
 
             foreach (QuestData q in session.Quests.WithState(QuestState.Available))
             {
-                Npc giver = q.giver == NpcId.Taras ? taras : mikhalych;
+                Npc giver = FindNpc(q.giver);
                 list.Add(new Objective($"Возьми задание «{q.title}»: {GiverName(q.giver)}", Pos(giver)));
             }
 
             if (!session.HasFlag("met_" + NpcId.Mikhalych) && session.Quests.WithState(QuestState.Available, NpcId.Mikhalych).Count == 0)
                 list.Add(new Objective("Загляни к Михалычу в гараж", Pos(mikhalych)));
 
-            if (session.DiaryPages < GameSession.DiaryPagesTotal && list.Count < 4)
-                list.Add(new Objective($"Найди страницы дневника деда: {session.DiaryPages}/{GameSession.DiaryPagesTotal}", null));
+            if (list.Count < 4)
+                AddStoryObjective(session, phase, list);
 
             if (list.Count == 0)
                 list.Add(new Objective("Лови рыбу, продавай Тарасу, копи на лодку", null));
             return list;
         }
 
-        private static string GiverName(NpcId id) => id == NpcId.Taras ? "дед Тарас" : "Михалыч";
+        private static void AddStoryObjective(GameSession session, DayPhase phase, List<Objective> list)
+        {
+            if (session.DiaryPages < GameSession.DiaryPagesTotal)
+            {
+                list.Add(new Objective($"Найди страницы дневника деда: {session.DiaryPages}/{GameSession.DiaryPagesTotal}", null));
+                return;
+            }
+
+            if (!session.HasFlag(DockChest.OpenedFlag))
+            {
+                DockChest chest = FindDockChest();
+                list.Add(new Objective("Открой сундук деда на причале", chest != null ? (Vector2?)chest.transform.position : null));
+                return;
+            }
+
+            if (!session.HasFlag(BossEncounter.FinaleFlag))
+            {
+                BossEncounter boss = BossEncounter.Instance;
+                Vector2? bossPos = boss != null ? (Vector2?)boss.transform.position : ZoneCenter(ZoneId.Pool);
+                list.Add(new Objective(phase == DayPhase.Night
+                    ? "Поймай Хозяина Омута (фосфорная блесна)"
+                    : "Дождись ночи (20:00) — Хозяин в Омуте", bossPos));
+                return;
+            }
+
+            if (!session.OwnsRod("mystic"))
+            {
+                Npc yazep = FindNpc(NpcId.Yazep);
+                if (yazep != null)
+                    list.Add(new Objective("Поговори с дедом Язэпом на мостках", Pos(yazep)));
+            }
+        }
+
+        public static string GiverName(NpcId id)
+        {
+            switch (id)
+            {
+                case NpcId.Taras: return "дед Тарас";
+                case NpcId.Mikhalych: return "Михалыч";
+                case NpcId.Yadviga: return "пани Ядвига";
+                case NpcId.Yazep: return "дед Язэп";
+                default: return id.ToString();
+            }
+        }
 
         // Описание задания короче, чтобы влезло в строку.
         // Берём первое предложение описания: "Поймать 3 карасей в заливе" -> "Поймай 3 карасей в заливе".
@@ -95,7 +138,9 @@ namespace Omut.UI
         {
             switch (q.fishId)
             {
-                case "crucian": return ZoneCenter(ZoneId.Bay);
+                case "crucian":
+                case "bream":
+                    return ZoneCenter(ZoneId.Bay);
                 case "pike": return ZoneCenter(ZoneId.Pool);
                 case "scrap": return ZoneCenter(ZoneId.Pool);
                 default: return null;
@@ -104,9 +149,17 @@ namespace Omut.UI
 
         private static Vector2? ZoneCenter(ZoneId id)
         {
-            foreach (Zone zone in Object.FindObjectsByType<Zone>(FindObjectsSortMode.None))
+            foreach (Zone zone in Zone.All)
                 if (zone.Id == id)
                     return zone.Area.center;
+            return null;
+        }
+
+        private static DockChest FindDockChest()
+        {
+            foreach (Interactable i in Interactable.All)
+                if (i is DockChest chest)
+                    return chest;
             return null;
         }
 

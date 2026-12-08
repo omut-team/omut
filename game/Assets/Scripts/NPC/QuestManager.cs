@@ -53,6 +53,28 @@ namespace Omut.NPC
             return quests.FindAll(q => q != null && StateOf(q) == state && (giver == null || q.giver == giver));
         }
 
+        public bool HasAvailableFor(NpcId giver)
+        {
+            for (int i = 0; i < quests.Count; i++)
+            {
+                QuestData q = quests[i];
+                if (q != null && q.giver == giver && StateOf(q) == QuestState.Available)
+                    return true;
+            }
+            return false;
+        }
+
+        public bool HasCompleteFor(NpcId giver, IQuestContext context)
+        {
+            for (int i = 0; i < quests.Count; i++)
+            {
+                QuestData q = quests[i];
+                if (q != null && q.giver == giver && IsComplete(q, context))
+                    return true;
+            }
+            return false;
+        }
+
         public int Progress(QuestData q, IQuestContext context)
         {
             switch (q.goal)

@@ -16,7 +16,7 @@ namespace Omut.UI
         private SettingsPanel settings;
         private InfoPanel info;
 
-        // Сохранить игру. Подставляет SaveSystem (этап 12). Возвращает текст для игрока.
+        // Сохранить игру. Подставляет SaveSystem. Возвращает текст для игрока.
         public static System.Func<string> SaveGame;
 
         private void Awake()

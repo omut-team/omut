@@ -7,13 +7,14 @@ using UnityEngine;
 namespace Omut.World
 {
     // Запертый сундук деда на причале. Открывается, когда собраны все 5 страниц дневника.
-    // Внутри письмо Язэпа: после него ночью в омуте можно встретить Хозяина Омута (этап 22).
+    // Внутри письмо Язэпа: после него ночью в омуте можно встретить Хозяина Омута.
     public class DockChest : Interactable
     {
         public const string OpenedFlag = "chest_opened";
         public const string BossFlag = "boss_unlocked";
 
         [SerializeField] private SpriteRenderer sprite;
+        private bool? lastOpened;
 
         public override string Prompt
         {
@@ -67,8 +68,12 @@ namespace Omut.World
         {
             if (sprite == null || GameSession.Instance == null)
                 return;
+            bool opened = GameSession.Instance.HasFlag(OpenedFlag);
+            if (lastOpened.HasValue && lastOpened.Value == opened)
+                return;
+            lastOpened = opened;
             // Открытый сундук чуть светлее.
-            sprite.color = GameSession.Instance.HasFlag(OpenedFlag) ? new Color(1f, 0.95f, 0.8f) : Color.white;
+            sprite.color = opened ? new Color(1f, 0.95f, 0.8f) : Color.white;
         }
     }
 }

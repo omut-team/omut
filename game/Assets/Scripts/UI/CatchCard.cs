@@ -10,7 +10,7 @@ namespace Omut.UI
     // Карточка трофея: картинка, название, вес, редкость, цена. Кнопки "В трюм" и "Отпустить".
     public class CatchCard : MonoBehaviour
     {
-        // Положить улов в трюм. Возвращает текст ошибки или null, если положили. Подставляет трюм (этап 9).
+        // Положить улов в трюм. Возвращает текст ошибки или null, если положили. Подставляет трюм.
         public static Func<CatchInfo, string> TryStore = info => null;
 
         private RectTransform root;

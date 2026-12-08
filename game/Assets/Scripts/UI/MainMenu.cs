@@ -24,12 +24,13 @@ namespace Omut.UI
         private Canvas canvas;
         private RectTransform root;
         private RectTransform buttons;
+        private RectTransform confirm;
         private Button continueButton;
         private SettingsPanel settings;
         private InfoPanel info;
         private Text online;
 
-        // Есть ли сохранение, которое можно продолжить. Подставляет SaveSystem (этап 12).
+        // Есть ли сохранение, которое можно продолжить. Подставляет SaveSystem.
         public static System.Func<bool> HasSave = () => false;
 
         private void Awake()
@@ -97,6 +98,23 @@ namespace Omut.UI
 
             settings = new SettingsPanel(canvas.transform, () => buttons.gameObject.SetActive(true));
             info = new InfoPanel(canvas.transform, new Vector2(1100f, 700f), () => buttons.gameObject.SetActive(true));
+            BuildConfirm();
+        }
+
+        private void BuildConfirm()
+        {
+            RectTransform paper = UiFactory.Window(canvas.transform, "NewGameConfirm", new Vector2(760f, 340f), "Новая игра", out _);
+            confirm = (RectTransform)paper.parent;
+
+            Text prompt = UiFactory.Label(paper, "Начать новую игру?\nПредыдущее сохранение будет потеряно.", 30, TextAnchor.MiddleCenter, UiFactory.Theme.Ink);
+            UiFactory.Place(prompt.rectTransform, new Vector2(0.5f, 1f), new Vector2(680f, 140f), new Vector2(0f, -92f));
+
+            RectTransform row = UiFactory.Rect(paper, "ConfirmButtons");
+            UiFactory.Place(row, new Vector2(0.5f, 0f), new Vector2(680f, 72f), new Vector2(0f, 24f));
+            UiFactory.Row(row, 28f);
+            UiFactory.Button(row, "Начать заново", StartNewGame, new Vector2(280f, 64f), 28);
+            UiFactory.Button(row, "Отмена", CloseConfirm, new Vector2(280f, 64f), 28);
+            confirm.gameObject.SetActive(false);
         }
 
         // Кнопка-дощечка как на макете Ульяны: бумага в деревянной рамке, тёмные буквы.
@@ -136,10 +154,21 @@ namespace Omut.UI
             if (!visible)
                 return;
 
+            if (confirm != null)
+                confirm.gameObject.SetActive(false);
             buttons.gameObject.SetActive(true);
             continueButton.gameObject.SetActive(HasSave());
             Network.AuthService auth = Network.AuthService.Instance;
             online.text = auth != null && auth.IsLoggedIn ? "Онлайн: " + auth.PlayerName : "Без входа: трофеи не попадают в рекорды";
+        }
+
+        private void Update()
+        {
+            if (confirm != null && confirm.gameObject.activeSelf && Controls.EscapePressed)
+            {
+                Controls.ConsumeEscape();
+                CloseConfirm();
+            }
         }
 
         private void OnOnline()
@@ -154,8 +183,30 @@ namespace Omut.UI
 
         private void OnNewGame()
         {
+            if (HasSave() && confirm != null)
+            {
+                buttons.gameObject.SetActive(false);
+                confirm.gameObject.SetActive(true);
+                confirm.SetAsLastSibling();
+                return;
+            }
+
+            StartNewGame();
+        }
+
+        private void StartNewGame()
+        {
+            if (confirm != null)
+                confirm.gameObject.SetActive(false);
             GameEvents.RaiseNewGameStarted();
             GameManager.Instance?.StartGame();
+        }
+
+        private void CloseConfirm()
+        {
+            if (confirm != null)
+                confirm.gameObject.SetActive(false);
+            buttons.gameObject.SetActive(true);
         }
 
         private void OnContinue()

@@ -101,7 +101,7 @@ namespace Omut.Core
 
         // ---------- звук ----------
 
-        // Сыграть звук по имени ("cast", "bite", "bell"...). Слушает AudioManager (этап 21).
+        // Сыграть звук по имени ("cast", "bite", "bell"...). Слушает AudioManager.
         public static event Action<string> PlaySound;
 
         public static void RaisePlaySound(string id) => PlaySound?.Invoke(id);

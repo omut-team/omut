@@ -23,7 +23,7 @@ namespace Omut.Core
         public Wallet Wallet { get; private set; } = new Wallet();
         public TackleBox Tackle { get; private set; } = new TackleBox();
 
-        // Паника 0..100 (этап 18). Один объект на всю игру: на него подписаны эффекты.
+        // Паника 0..100. Один объект на всю игру: на него подписаны эффекты.
         public PanicMeter Panic { get; } = new PanicMeter();
 
         // Запасы: керосин для фонаря (0..100 %) и термосы с чаем.
@@ -33,11 +33,13 @@ namespace Omut.Core
         public const int StartMoney = 30;
         public const int MaxThermos = 3;
 
-        // Лодка, на которой плаваем сейчас (меняется на верфи, этап 14).
+        // Лодка, на которой плаваем сейчас (меняется на верфи).
         public BoatData CurrentBoat { get; private set; }
 
-        // Сколько рыбы поймано за игру (для рекордов).
+        // Сколько рыбы поймано за игру (для рекордов) и снимок на начало дня (для утренней сводки).
         public int TotalCaught { get; private set; }
+        private int dayStartCaught;
+        private int dayStartEarned;
 
         // Мешок с уловом: игрок снимает его с лодки на берегу (R), несёт к Тарасу и возвращает на лодку.
         public bool CarryingCatchSack { get; private set; }
@@ -64,8 +66,13 @@ namespace Omut.Core
             hudLines.Add(() => $"Монеты: <b>{Wallet.Money}</b>");
             hudLines.Add(BoatHudLine);
             hudLines.Add(() => $"Наживка: <b>{BaitTitle(Tackle.Current)}</b>{(TackleBox.IsInfinite(Tackle.Current) ? "" : $" ({Tackle.Count(Tackle.Current)})")}  [Q]");
+            hudLines.Add(() => Player.PlayerWalker.OnFoot && CarryingCatchSack ? "Мешок улова: <color=#f2c94c>за спиной</color> (у лодки [R])" : null);
+            hudLines.Add(() => Omut.World.WeatherController.IsRaining ? $"Погода: <b>{Omut.World.WeatherController.StatusName}</b>" : null);
             foreach (System.Func<string> line in hudLines)
                 Hud.AddLine(line);
+
+            if (Omut.World.WeatherController.Instance == null)
+                gameObject.AddComponent<Omut.World.WeatherController>();
         }
 
         private readonly System.Collections.Generic.List<System.Func<string>> hudLines = new System.Collections.Generic.List<System.Func<string>>();
@@ -153,6 +160,8 @@ namespace Omut.Core
             Tackle = new TackleBox();
             Tackle.Add(BaitType.Spoon, 3);
             TotalCaught = 0;
+            dayStartCaught = 0;
+            dayStartEarned = 0;
             ResetQuests();
             ResetBoats();
             Panic.Reset();

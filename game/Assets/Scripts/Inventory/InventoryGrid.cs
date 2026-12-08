@@ -187,6 +187,61 @@ namespace Omut.Inventory
             return overflow;
         }
 
+        // Уложить весь улов плотнее: сначала крупные рыбы. Если переукладка не удалась — всё остаётся на местах.
+        public bool AutoPack()
+        {
+            if (items.Count == 0)
+                return false;
+
+            var snapshot = new List<(GridItem item, Vector2Int pos, bool rotated)>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+                snapshot.Add((items[i], items[i].position, items[i].rotated));
+
+            var sorted = new List<GridItem>(items);
+            sorted.Sort((a, b) =>
+            {
+                int areaA = a.baseSize.x * a.baseSize.y;
+                int areaB = b.baseSize.x * b.baseSize.y;
+                int cmp = areaB.CompareTo(areaA);
+                if (cmp != 0)
+                    return cmp;
+                int maxA = Mathf.Max(a.baseSize.x, a.baseSize.y);
+                int maxB = Mathf.Max(b.baseSize.x, b.baseSize.y);
+                cmp = maxB.CompareTo(maxA);
+                if (cmp != 0)
+                    return cmp;
+                return string.CompareOrdinal(a.catchInfo?.fishId, b.catchInfo?.fishId);
+            });
+
+            items.Clear();
+            bool moved = false;
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                GridItem item = sorted[i];
+                if (!FindFreeSpot(item, out Vector2Int pos, out bool rot))
+                {
+                    items.Clear();
+                    for (int s = 0; s < snapshot.Count; s++)
+                    {
+                        snapshot[s].item.position = snapshot[s].pos;
+                        snapshot[s].item.rotated = snapshot[s].rotated;
+                        items.Add(snapshot[s].item);
+                    }
+                    return false;
+                }
+
+                if (pos != item.position || rot != item.rotated)
+                    moved = true;
+                item.position = pos;
+                item.rotated = rot;
+                items.Add(item);
+            }
+
+            if (moved)
+                Changed?.Invoke();
+            return true;
+        }
+
         // Положить готовый предмет (при загрузке сохранения). false = не влез.
         public bool Restore(GridItem item)
         {
@@ -209,7 +264,14 @@ namespace Omut.Inventory
             }
         }
 
-        public int CountOf(string fishId) => items.FindAll(i => i.catchInfo.fishId == fishId).Count;
+        public int CountOf(string fishId)
+        {
+            int count = 0;
+            for (int i = 0; i < items.Count; i++)
+                if (items[i].catchInfo.fishId == fishId)
+                    count++;
+            return count;
+        }
 
         public int FreeCells
         {
