@@ -57,7 +57,7 @@
 | **Игра** | Unity 6.3 LTS (**6000.3.28f1**), 2D URP, C#, 2D Light, ScriptableObject, JSON-сохранения |
 | **Сервер** | ASP.NET Core Minimal API (.NET 10), EF Core, PostgreSQL, PBKDF2 + JWT |
 | **Сайт рекордов** | HTML, CSS, JS, nginx |
-| **Запуск и тесты** | Docker Compose, Unity Test Framework (171 EditMode, 15+2 PlayMode), xUnit (16 тестов) |
+| **Запуск и тесты** | Docker Compose, Unity Test Framework (179 EditMode, 15+2 PlayMode), xUnit (16 тестов) |
 
 ```mermaid
 flowchart LR
